@@ -157,7 +157,8 @@ export default function App() {
                   <p>Quando você gravar uma temporada nova, a página pergunta a qual carreira ela pertence.</p>
                 </div>
               ) : corrida && <Corrida corrida={corrida} notas={notas} aba={aba} aoMudarAba={setAba}
-                carreira={carreira} avisar={avisar} />}
+                carreira={carreira} avisar={avisar}
+                aoMudarTextos={(id, textos) => setCorrida((atual) => (atual?.id === id ? { ...atual, textos } : atual))} />}
             </main>
           </div>))}
 

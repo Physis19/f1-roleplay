@@ -9,7 +9,7 @@ from .prompts import PERFIL
 # A trajetória é escrita pelo jogador e entra na memória, não no perfil do prompt.
 CAMPOS = (*PERFIL, "trajetoria")
 NOME_MAXIMO = 80
-TABELAS_DA_SESSAO = ("pacotes", "eventos", "posicoes", "condicoes", "danos", "notas")
+TABELAS_DA_SESSAO = ("pacotes", "eventos", "posicoes", "condicoes", "danos", "notas", "textos")
 
 
 class NaoExiste(Exception):
@@ -121,8 +121,9 @@ def apagar(banco, carreira, confirmacao):
     da_carreira = ("SELECT uid FROM sessoes WHERE temporada_id IN "
                    "(SELECT temporada_id FROM temporadas WHERE carreira_id=?)")
     with banco:
-        banco.execute("DELETE FROM notas WHERE uid IN (SELECT 'save:' || id FROM importadas "
-                      "WHERE carreira_id=?)", (carreira,))
+        for tabela in ("notas", "textos"):
+            banco.execute(f"DELETE FROM {tabela} WHERE uid IN (SELECT 'save:' || id FROM importadas "
+                          "WHERE carreira_id=?)", (carreira,))
         for tabela in TABELAS_DA_SESSAO:
             banco.execute(f"DELETE FROM {tabela} WHERE uid IN ({da_carreira})", (carreira,))
         banco.execute("DELETE FROM sessoes WHERE temporada_id IN "

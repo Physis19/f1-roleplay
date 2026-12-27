@@ -110,7 +110,8 @@ Escolha a corrida, abra a aba "Escrever" e conte como ela foi: estratégia, clim
 são salvas sozinhas e valem ainda mais em uma corrida só importada, em que o programa conhece
 apenas o resultado.
 
-Depois escolha o formato e as opções, copie o prompt e cole na LLM.
+Depois escolha o formato e as opções, copie o prompt e cole na LLM. Se gostar do resultado, cole a resposta
+em "Texto que a LLM escreveu": ela fica guardada na corrida, junto com o prompt que a gerou.
 
 ![Aba "Escrever": as notas e as opções à esquerda e o prompt pronto à direita](docs/imagens/escrever.png)
 
@@ -162,7 +163,7 @@ o gravador não depende do save.
 
 ## Seus dados
 
-Gravações, notas e perfis ficam em `dados/f1roleplay.db`, fora do git. Para fazer uma cópia de
+Gravações, notas, textos e perfis ficam em `dados/f1roleplay.db`, fora do git. Para fazer uma cópia de
 segurança, feche o gravador e a página e copie esse arquivo.
 
 ## Pelo terminal

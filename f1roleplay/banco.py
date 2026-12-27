@@ -97,6 +97,17 @@ CREATE TABLE IF NOT EXISTS notas (
     texto TEXT NOT NULL
 );
 
+-- O que a LLM escreveu sobre a corrida. O uid é o mesmo das notas.
+CREATE TABLE IF NOT EXISTS textos (
+    id      INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid     TEXT NOT NULL,
+    formato TEXT NOT NULL,
+    texto   TEXT NOT NULL,
+    prompt  TEXT NOT NULL,                  -- o que gerou o texto; vazio se não se sabe
+    criado  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS textos_uid ON textos (uid);
+
 CREATE TABLE IF NOT EXISTS carreiras (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     nome      TEXT NOT NULL,

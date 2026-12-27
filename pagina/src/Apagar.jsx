@@ -19,8 +19,8 @@ export default function Apagar({ carreira, total, antes, aoFechar, aoApagar }) {
   return (
     <Dialogo titulo="Apagar carreira" aoFechar={aoFechar}>
       <form onSubmit={apagar}>
-        <p>Isso apaga "{carreira.nome}", o perfil, as notas e todas as corridas gravadas ou importadas dela, com{" "}
-          {plural(total, "corrida", "corridas")}. Não dá para desfazer. Para só tirar da frente, use Arquivar.</p>
+        <p>Isso apaga "{carreira.nome}", o perfil, as notas, os textos e todas as corridas gravadas ou importadas
+          dela, com{" "}{plural(total, "corrida", "corridas")}. Não dá para desfazer. Para só tirar da frente, use Arquivar.</p>
         <label className="campo">Digite o nome da carreira para confirmar
           <input autoComplete="off" value={confirmacao} onChange={(e) => setConfirmacao(e.target.value)} /></label>
         {erro && <p className="erro" role="alert">{erro}</p>}

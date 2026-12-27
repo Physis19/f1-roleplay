@@ -1,3 +1,5 @@
+export const FORMATOS = [["materia", "Matéria"], ["entrevista", "Entrevista"], ["redes", "Redes"]];
+
 export const dia = (data) => data.slice(0, 16).replace(/^(\d+)-(\d+)-(\d+) /, "$3/$2/$1, ");
 export const posicao = (n) => (n ? "P" + n : "–");
 export const chegada = (c) => (c.terminou ? posicao(c.chegada) : "Fora");

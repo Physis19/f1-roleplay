@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { Secoes } from "./Corrida.jsx";
 import Dobra from "./Dobra.jsx";
-import { chegada, posicao } from "./texto.js";
+import Textos, { lembrarCopiado } from "./Textos.jsx";
+import { chegada, FORMATOS, posicao } from "./texto.js";
 
 const PADRAO = { formato: "materia", veiculo: "", tom: "neutro", entrevista: "perguntas", idioma: "pt", memoria: "sim" };
-const FORMATOS = [["materia", "Matéria"], ["entrevista", "Entrevista"], ["redes", "Redes"]];
 const ESCOLHAS = {
   tom: [["neutro", "Neutro"], ["analitico", "Analítico"], ["critico", "Crítico"], ["empolgado", "Empolgado"],
     ["sensacionalista", "Sensacionalista"]],
@@ -28,7 +28,7 @@ function opcoesSalvas() {
   return opcoes;
 }
 
-export default function Escrever({ corrida, notas, carreira, avisar }) {
+export default function Escrever({ corrida, notas, carreira, avisar, aoMudarTextos }) {
   const [opcoes, setOpcoes] = useState(opcoesSalvas);
   const [prompt, setPrompt] = useState("");
   const [copia, setCopia] = useState("");
@@ -70,6 +70,7 @@ export default function Escrever({ corrida, notas, carreira, avisar }) {
       areaPrompt.current.select();
       copiou = document.execCommand("copy"); // método antigo, para navegador que bloqueia o novo
     }
+    lembrarCopiado(corrida.id, opcoes.formato, texto);
     setCopia(copiou ? "Copiado" : "Não deu para copiar. O texto está selecionado: use Ctrl+C.");
   }
 
@@ -112,7 +113,9 @@ export default function Escrever({ corrida, notas, carreira, avisar }) {
         <button className="principal grande" onClick={copiar}>Copiar prompt</button>
         <span role="status" className="copia">{copia}</span>
         <label className="campo">Prompt gerado
-          <textarea ref={areaPrompt} readOnly rows="20" value={prompt} /></label>
+          <textarea ref={areaPrompt} readOnly rows="12" value={prompt}
+            onCopy={(e) => lembrarCopiado(corrida.id, opcoes.formato, e.target.value)} /></label>
+        <Textos key={corrida.id} corrida={corrida} formatoAtual={opcoes.formato} aoMudar={aoMudarTextos} />
       </section>
     </div>
   );

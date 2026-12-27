@@ -223,6 +223,7 @@ class TestPagina(ComCorrida):
         outra = self.outra_temporada()
         carreira, mantida = self.criar(), self.criar("Principal", 5001, nome="Ana")
         self.pedir("/api/corridas/2/notas", {"texto": "Teste"})
+        self.pedir("/api/corridas/2/textos", {"formato": "redes", "texto": "Post"})
         caminho = f"/api/carreiras/{carreira}/apagar"
         self.assertEqual(self.erro(caminho, {"confirmacao": "Principal"}), 400)
         self.assertEqual(len(self.corridas()), 2)
@@ -235,6 +236,20 @@ class TestPagina(ComCorrida):
             uids = {l["uid"] for l in self.banco.execute(f"SELECT uid FROM {tabela}")}
             self.assertLessEqual(uids, {uid}, tabela)
         self.assertEqual(self.erro(f"/api/carreiras/{carreira}"), 404)
+
+    def test_guarda_os_textos_da_llm(self):
+        caminho = "/api/corridas/2/textos"
+        self.pedir(caminho, {"formato": "materia", "texto": " Que corrida!\n", "prompt": "## Tarefa"})
+        novo, antigo = json.loads(self.pedir(caminho, {"formato": "redes", "texto": "Post"}))
+        self.assertEqual([(t["formato"], t["texto"], t["tem_prompt"]) for t in (novo, antigo)],
+                         [("redes", "Post", 0), ("materia", "Que corrida!", 1)])
+        self.assertEqual(self.banco.execute("SELECT prompt FROM textos WHERE id=?", (antigo["id"],)).fetchone()[0],
+                         "## Tarefa")
+        self.assertEqual(json.loads(self.pedir("/api/corridas/2"))["textos"], [novo, antigo])
+        for errado in ({"formato": "poema", "texto": "a"}, {"formato": "redes", "texto": " \n"},
+                       {"formato": "redes", "texto": 5}):
+            self.assertEqual(self.erro(caminho, errado), 400)
+        self.assertEqual(json.loads(self.pedir(f"{caminho}/{novo['id']}/apagar", {})), [antigo])
 
     def test_recusa_pedidos_errados(self):
         self.assertEqual(self.erro("/api/corridas/99"), 404)

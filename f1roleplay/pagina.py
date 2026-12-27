@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import banco as bd
-from . import carreiras, consulta, corridas, importacao, memoria, pacotes, painel, prompts, resumo
+from . import carreiras, consulta, corridas, importacao, memoria, pacotes, painel, prompts, resumo, textos
 from .ids import CARREIRAS, MODOS, PISTAS, nome
 from .save import SaveIlegivel
 
@@ -99,6 +99,7 @@ def ver_corrida(banco, _corpo, numero):
         "terminou": corridas.terminou(fatos), "voltas": fatos["voltas"],
         "secoes": ([("Campeonato", campeonato)] if campeonato else []) + resumo.secoes(fatos),
         "notas": _notas(banco, corrida["uid"]),
+        "textos": textos.listar(banco, corrida["uid"]),
     }
 
 
@@ -107,6 +108,18 @@ def salvar_notas(banco, corpo, numero):
         banco.execute("INSERT OR REPLACE INTO notas (uid, texto) VALUES (?, ?)",
                       (corridas.buscar(banco, numero)["uid"], _texto(corpo, "texto")))
     return {}
+
+
+def guardar_texto(banco, corpo, numero):
+    uid = corridas.buscar(banco, numero)["uid"]
+    textos.guardar(banco, uid, _texto(corpo, "formato"), _texto(corpo, "texto"), _texto(corpo, "prompt"))
+    return textos.listar(banco, uid)
+
+
+def apagar_texto(banco, _corpo, numero, texto):
+    uid = corridas.buscar(banco, numero)["uid"]
+    textos.apagar(banco, uid, texto)
+    return textos.listar(banco, uid)
 
 
 def gerar_prompt(banco, corpo, numero):
@@ -210,6 +223,8 @@ ROTAS = [
     ("GET", r"/api/corridas/(-?\d{1,9})", ver_corrida),
     ("POST", r"/api/corridas/(-?\d{1,9})/notas", salvar_notas),
     ("POST", r"/api/corridas/(-?\d{1,9})/prompt", gerar_prompt),
+    ("POST", r"/api/corridas/(-?\d{1,9})/textos", guardar_texto),
+    ("POST", r"/api/corridas/(-?\d{1,9})/textos/(\d{1,9})/apagar", apagar_texto),
     ("GET", r"/api/save", listar_save),
     ("POST", r"/api/save", importar_save),
     ("POST", r"/api/save/atualizar", atualizar_do_save),
