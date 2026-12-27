@@ -58,7 +58,7 @@ function Fatos({ corrida: c }) {
   );
 }
 
-export default function Corrida({ corrida: c, notas, aba, aoMudarAba, carreira, avisar }) {
+export default function Corrida({ corrida: c, notas, aba, aoMudarAba, carreira, avisar, aoMudarTextos }) {
   const detalhe = [
     `${c.piloto}, ${c.equipe}`, c.sessao,
     c.momento && `Temporada ${c.momento[0]}, etapa ${c.momento[1]}`, c.data && dia(c.data),
@@ -79,7 +79,7 @@ export default function Corrida({ corrida: c, notas, aba, aoMudarAba, carreira, 
           <button key={id} aria-pressed={aba === id} onClick={() => aoMudarAba(id)}>{nome}</button>))}
       </div>
       {aba === "corrida" ? <Fatos key={c.id} corrida={c} />
-        : <Escrever corrida={c} notas={notas} carreira={carreira} avisar={avisar} />}
+        : <Escrever corrida={c} notas={notas} carreira={carreira} avisar={avisar} aoMudarTextos={aoMudarTextos} />}
     </>
   );
 }

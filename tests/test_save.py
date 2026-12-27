@@ -255,8 +255,9 @@ class TestImportacao(ComSave):
     def test_apagar_leva_as_importadas(self):
         carreira = self.importar()["id"]
         pagina.salvar_notas(self.banco, {"texto": "Festa."}, self.numeros(carreira)[0])
+        pagina.guardar_texto(self.banco, {"formato": "redes", "texto": "Post"}, self.numeros(carreira)[0])
         carreiras.apagar(self.banco, carreira, "Principal")
-        for tabela in ("importadas", "importacoes", "notas", "carreiras", "temporadas"):
+        for tabela in ("importadas", "importacoes", "notas", "textos", "carreiras", "temporadas"):
             self.assertEqual(self.banco.execute(f"SELECT COUNT(*) FROM {tabela}").fetchone()[0], 0, tabela)
 
     def test_carreira_que_nao_esta_no_save(self):

@@ -37,6 +37,7 @@ Três decisões explicam o resto:
 | `carreiras.py` | Carreiras, perfis e a que carreira cada temporada pertence. |
 | `memoria.py` | O que aconteceu na carreira antes de uma corrida. |
 | `painel.py` | A carreira inteira em números, para a tela "Carreira". |
+| `textos.py` | Guarda os textos que a LLM escreveu. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
 | `pagina.py` | Servidor local e API. |
 | `estatico/` | A página compilada. Não edite: ela sai de `pagina/`. |
@@ -54,12 +55,15 @@ vazio ou como `None`.
 | `pacotes` | O último pacote de cada tipo, como veio do jogo. |
 | `eventos`, `posicoes`, `danos`, `condicoes` | O que muda durante a sessão, com o tempo em que mudou. |
 | `notas` | Texto do jogador por corrida. |
+| `textos` | O que a LLM escreveu sobre a corrida, com o prompt que gerou cada texto. |
 | `carreiras`, `perfis`, `temporadas` | Carreiras e a quem pertence cada temporada. |
 | `importacoes`, `importadas` | Carreiras e corridas vindas do save. |
 
 - `desfeito` marca linhas apagadas por flashback. Elas continuam no banco, mas não contam.
-- A chave das notas é o `uid` do primeiro trecho da sessão ou, em corridas só importadas,
+- A chave das notas e dos textos é o `uid` do primeiro trecho da sessão ou, em corridas só importadas,
   `save:<id>`. Importar de novo não muda o `id`, e por isso as notas sobrevivem.
+- O prompt de um texto é o que foi copiado na página, não o que está na tela ao colar a resposta. Fica
+  vazio quando não se sabe qual foi. Ele é guardado porque as regras e o banco mudam.
 - Na página, corridas gravadas têm número positivo e as só importadas, negativo.
 - O banco usa o modo WAL, para a página abrir enquanto o gravador escreve.
 

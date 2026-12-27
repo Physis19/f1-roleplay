@@ -146,6 +146,9 @@ tbody tr:last-child > * { border-bottom: 0; }
 .formatos button[aria-pressed=true] { background: var(--marcado); }
 .opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grande { min-height: 52px; font-size: 18px; }
+.textos, .textos form { display: grid; gap: 10px; }
+.textos .cabeca { margin: 0; }
+.guardado { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; margin-bottom: 14px; }
 
 .vazio { padding: 10vh var(--margem); display: grid; gap: 10px; max-width: 62ch; }
 .vazio h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
