@@ -76,6 +76,7 @@ export default function Textos({ corrida, formatoAtual, aoMudar }) {
         </div>
         {erro && <p className="erro" role="alert">{erro}</p>}
       </form>
+      {corrida.textos.length > 0 && <h2>Textos guardados ({corrida.textos.length})</h2>}
       {corrida.textos.map((t) => <Texto key={t.id} texto={t} apagar={() => enviar(`/${t.id}/apagar`, {})} />)}
     </div>
   );
