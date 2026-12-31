@@ -1,7 +1,7 @@
 import argparse
 import sys
 
-from . import banco, consulta, gravador, pagina, resumo, simulador
+from . import banco, chunks, consulta, gravador, pagina, resumo, simulador
 
 
 def main():
@@ -21,6 +21,8 @@ def main():
     ver.add_argument("numero", type=int)
     resumir = comandos.add_parser("resumo", help="mostra os fatos de uma corrida")
     resumir.add_argument("numero", type=int)
+    dividir = comandos.add_parser("chunks", help="mostra como os textos guardados são divididos")
+    dividir.add_argument("numero", type=int, nargs="?", help="a corrida; sem ela, mostra o total de cada uma")
     abrir = comandos.add_parser("pagina", help="abre a página de notas e prompts")
     abrir.add_argument("--porta", type=int, default=pagina.PORTA_PADRAO)
     abrir.add_argument("--sem-navegador", action="store_true", help="não abre o navegador")
@@ -49,6 +51,8 @@ def main():
                          "O gravador já está aberto, ou outro programa usa essa porta?")
         elif args.comando == "listar":
             print(consulta.listar(conexao))
+        elif args.comando == "chunks":
+            print(chunks.listar(conexao, args.numero))
         elif args.comando == "resumo":
             try:
                 print(resumo.texto(resumo.montar(conexao, args.numero)))

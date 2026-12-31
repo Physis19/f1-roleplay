@@ -38,6 +38,7 @@ Três decisões explicam o resto:
 | `memoria.py` | O que aconteceu na carreira antes de uma corrida. |
 | `painel.py` | A carreira inteira em números, para a tela "Carreira". |
 | `textos.py` | Guarda os textos que a LLM escreveu. |
+| `chunks.py` | Divide os textos guardados em chunks, para a busca. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
 | `pagina.py` | Servidor local e API. |
 | `estatico/` | A página compilada. Não edite: ela sai de `pagina/`. |
@@ -64,6 +65,8 @@ vazio ou como `None`.
   `save:<id>`. Importar de novo não muda o `id`, e por isso as notas sobrevivem.
 - O prompt de um texto é o que foi copiado na página, não o que está na tela ao colar a resposta. Fica
   vazio quando não se sabe qual foi. Ele é guardado porque as regras e o banco mudam.
+- Os chunks não ficam no banco. `chunks.py` os refaz a partir do texto guardado, que continua como foi
+  colado, então mudar a divisão não exige converter nada.
 - Na página, corridas gravadas têm número positivo e as só importadas, negativo.
 - O banco usa o modo WAL, para a página abrir enquanto o gravador escreve.
 
