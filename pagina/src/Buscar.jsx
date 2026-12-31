@@ -9,13 +9,21 @@ const marcar = (texto) => texto.split("\x02").flatMap((pedaco, i) => {
   return [<mark key={i}>{achada}</mark>, resto];
 });
 
+function nota({ nota: valor, posicoes }, modo) {
+  if (modo === "hibrida") {
+    return [["palavras", "por palavras"], ["sentido", "por sentido"]].filter(([lado]) => posicoes[lado])
+      .map(([lado, nome]) => `${posicoes[lado]}º ${nome}`).join(", ");
+  }
+  return `${modo === "sentido" ? "semelhança" : "nota"} ${String(valor).replace(".", ",")}`;
+}
+
 let ultima = {}; // para a busca continuar na tela depois de abrir uma corrida e voltar
 
 export default function Buscar({ carreira, aoAbrir }) {
   const antes = ultima.carreira === carreira ? ultima : {};
   const [pergunta, setPergunta] = useState(antes.pergunta || "");
   const [formato, setFormato] = useState(antes.formato || "");
-  const [modo, setModo] = useState(antes.modo || "palavras");
+  const [modo, setModo] = useState(localStorage.getItem("busca") || "palavras");
   const [achados, setAchados] = useState(antes.achados || null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -27,7 +35,7 @@ export default function Buscar({ carreira, aoAbrir }) {
     setAchados(null);
     try {
       const novos = await api("busca", { carreira, pergunta, formato, modo });
-      ultima = { carreira, pergunta, formato, modo, achados: { modo, lista: novos } };
+      ultima = { carreira, pergunta, formato, achados: { modo, lista: novos } };
       setAchados(ultima.achados);
     } catch (falha) {
       setErro(falha.message);
@@ -40,9 +48,13 @@ export default function Buscar({ carreira, aoAbrir }) {
       <form role="search" onSubmit={buscar}>
         <input type="search" aria-label="O que buscar" value={pergunta} onChange={(e) => setPergunta(e.target.value)}
           placeholder="Ex.: toque com Verstappen em Jeddah" />
-        <select aria-label="Modo de busca" value={modo} onChange={(e) => setModo(e.target.value)}>
+        <select aria-label="Modo de busca" value={modo} onChange={(e) => {
+          setModo(e.target.value);
+          localStorage.setItem("busca", e.target.value);
+        }}>
           <option value="palavras">Por palavras</option>
           <option value="sentido">Por sentido</option>
+          <option value="hibrida">As duas juntas</option>
         </select>
         <select aria-label="Formato" value={formato} onChange={(e) => setFormato(e.target.value)}>
           <option value="">Todos os formatos</option>
@@ -63,7 +75,7 @@ export default function Buscar({ carreira, aoAbrir }) {
               <h2>{marcar(titulo)}</h2>
               <div className="guardado">{marcar(texto)}</div>
               <p><button className="link" onClick={() => aoAbrir(c.corrida)}>Abrir a corrida</button>
-                <small>{achados.modo === "sentido" ? "semelhança" : "nota"} {String(c.nota).replace(".", ",")}</small></p>
+                <small>{nota(c, achados.modo)}</small></p>
             </li>);
         })}
       </ol>

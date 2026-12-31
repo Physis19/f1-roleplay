@@ -52,6 +52,15 @@ class TestPorSentido(unittest.TestCase):
     def test_modo_da_busca(self):
         self.assertEqual(busca.MODOS["sentido"](self.banco, CHUNKS, "pneu")[0]["texto"], CHUNKS[2]["texto"])
 
+    def test_hibrida_soma_as_posicoes(self):
+        repetidos = [*CHUNKS, CHUNKS[1]]
+        achados = busca.hibrida(self.banco, repetidos, "chuva")
+        self.assertEqual(achados[0]["texto"], CHUNKS[1]["texto"])
+        self.assertEqual(achados[0]["posicoes"], {"palavras": 1, "sentido": 1})
+        self.assertIn(busca.ABRE, achados[0]["marcado"])
+        self.assertEqual(len(achados), 3)  # o repetido aparece uma vez
+        self.assertEqual(set(achados[1]["posicoes"]), {"sentido"})
+
 
 class TestSemOllama(unittest.TestCase):
     def test_explica_que_ele_esta_desligado(self):

@@ -171,6 +171,8 @@ palavras iguais. **Por sentido** acha também o que foi dito de outro jeito, e p
 ollama pull nomic-embed-text-v2-moe
 ```
 
+**As duas juntas** combina os resultados e costuma ser a melhor escolha com o Ollama ligado.
+
 O modelo roda no seu computador, e os textos não saem dele. A primeira busca por sentido demora mais, porque
 prepara todos os textos.
 

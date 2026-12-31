@@ -71,6 +71,8 @@ vazio ou como `None`.
   vazio quando não se sabe qual foi. Ele é guardado porque as regras e o banco mudam.
 - Os chunks não ficam no banco. `chunks.py` os refaz a partir do texto guardado, que continua como foi
   colado, então mudar a divisão não exige converter nada.
+- A busca híbrida soma `1 / (60 + posição)` de cada busca (RRF). As notas não entram porque BM25 e cosseno
+  têm escalas diferentes.
 - Na página, corridas gravadas têm número positivo e as só importadas, negativo.
 - O banco usa o modo WAL, para a página abrir enquanto o gravador escreve.
 

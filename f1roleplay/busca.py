@@ -1,4 +1,4 @@
-"""Busca nos textos guardados, por palavras ou por sentido (sentido.py).
+"""Busca nos textos guardados, por palavras, por sentido (sentido.py) ou pelas duas juntas.
 
 Por palavras, a ordem vem do BM25: vale mais a palavra rara entre os chunks e a que se repete em um chunk
 curto. Só encontra a palavra exata, sem contar acentos e maiúsculas: "discordou" não acha "discordo".
@@ -11,6 +11,8 @@ from . import chunks, sentido
 from .prompts import FORMATOS
 
 LIMITE = 10
+# Quanto maior, menos vale estar no topo de uma lista só. 60 é o valor usual.
+SUAVIZACAO = 60
 # Marcam as palavras encontradas. Não aparecem em textos colados.
 ABRE, FECHA = "\x02", "\x03"
 
@@ -49,10 +51,29 @@ def por_palavras(lista, pergunta, limite=LIMITE):
     return [{**lista[i], "nota": round(nota, 2), "marcado": marcado} for i, nota, marcado in achados]
 
 
+def hibrida(banco, lista, pergunta, limite=LIMITE):
+    """Junta as duas buscas pela posição (RRF), porque as notas delas não são comparáveis.
+
+    Cada um ganha "posicoes", com o lugar em cada busca. Chunks iguais viram um só.
+    """
+    achados = {}
+    for modo, lado in (("palavras", por_palavras(lista, pergunta, len(lista))),
+                       ("sentido", sentido.por_sentido(banco, lista, pergunta, len(lista)))):
+        for posicao, chunk in enumerate(lado, 1):
+            # O primeiro a chegar é o da busca por palavras, que marca o que encontrou.
+            achado = achados.setdefault(chunk["texto"], {**chunk, "nota": 0, "posicoes": {}})
+            if modo not in achado["posicoes"]:
+                achado["posicoes"][modo] = posicao
+                achado["nota"] += 1 / (SUAVIZACAO + posicao)
+    melhores = sorted(achados.values(), key=lambda c: -c["nota"])[:limite]
+    return [{**c, "nota": round(c["nota"], 4)} for c in melhores]
+
+
 # modo -> buscar(banco, chunks, pergunta), do melhor para o pior
 MODOS = {
     "palavras": lambda banco, lista, pergunta: por_palavras(lista, pergunta),
     "sentido": lambda banco, lista, pergunta: sentido.por_sentido(banco, lista, pergunta, LIMITE),
+    "hibrida": hibrida,
 }
 
 
