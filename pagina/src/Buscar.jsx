@@ -25,27 +25,32 @@ export default function Buscar({ carreira, aoAbrir }) {
   const [formato, setFormato] = useState(antes.formato || "");
   const [modo, setModo] = useState(localStorage.getItem("busca") || "palavras");
   const [achados, setAchados] = useState(antes.achados || null);
-  const [ocupado, setOcupado] = useState(false);
+  const [ocupado, setOcupado] = useState(""); // "busca" ou "resposta"
   const [erro, setErro] = useState("");
 
-  async function buscar(e) {
-    e.preventDefault();
-    setOcupado(true);
+  async function pedir(o_que) {
+    setOcupado(o_que);
     setErro("");
     setAchados(null);
     try {
-      const novos = await api("busca", { carreira, pergunta, formato, modo });
-      ultima = { carreira, pergunta, formato, achados: { modo, lista: novos } };
+      let novos;
+      if (o_que === "resposta") {
+        const { resposta, citados, trechos, onde } = await api("resposta", { carreira, pergunta, formato });
+        novos = { modo: "hibrida", lista: trechos, resposta, citados, onde };
+      } else {
+        novos = { modo, lista: await api("busca", { carreira, pergunta, formato, modo }) };
+      }
+      ultima = { carreira, pergunta, formato, achados: novos };
       setAchados(ultima.achados);
     } catch (falha) {
       setErro(falha.message);
-    } finally { setOcupado(false); }
+    } finally { setOcupado(""); }
   }
 
   return (
     <main className="buscar">
       <h1>Buscar nos textos</h1>
-      <form role="search" onSubmit={buscar}>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); pedir("busca"); }}>
         <input type="search" aria-label="O que buscar" value={pergunta} onChange={(e) => setPergunta(e.target.value)}
           placeholder="Ex.: toque com Verstappen em Jeddah" />
         <select aria-label="Modo de busca" value={modo} onChange={(e) => {
@@ -60,10 +65,20 @@ export default function Buscar({ carreira, aoAbrir }) {
           <option value="">Todos os formatos</option>
           {FORMATOS.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
         </select>
-        <button className="principal" disabled={ocupado || !pergunta.trim()}>{ocupado ? "Buscando…" : "Buscar"}</button>
+        <button className="principal" disabled={!!ocupado || !pergunta.trim()}>
+          {ocupado === "busca" ? "Buscando…" : "Buscar"}</button>
+        <button type="button" disabled={!!ocupado || !pergunta.trim()} onClick={() => pedir("resposta")}>
+          {ocupado === "resposta" ? "Respondendo…" : "Responder"}</button>
       </form>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      <p className="suave" role="status">{achados && (achados.lista.length
+      {achados?.resposta && (
+        <section className="resposta" aria-label="Resposta">
+          <p>{achados.resposta}</p>
+          <small>Escrita por um modelo pequeno, que pode errar. Confira nos trechos abaixo.</small>
+        </section>)}
+      <p className="suave" role="status">{ocupado === "resposta"
+        ? "O modelo está lendo os trechos. Pode levar um minuto; a pergunta seguinte sobre a mesma corrida é mais rápida."
+        : achados && (achados.resposta && achados.lista.length ? "Trechos que o modelo leu" + (achados.onde && `, só de ${achados.onde}`) : achados.lista.length
         ? plural(achados.lista.length, "trecho encontrado", "trechos encontrados") + ", do mais ao menos relevante"
         : achados.modo === "palavras" ? "Nada encontrado. Esta busca só acha palavras iguais; tente outras ou busque por sentido."
           : "Nenhum texto guardado para buscar.")}</p>
@@ -72,7 +87,8 @@ export default function Buscar({ carreira, aoAbrir }) {
           const [titulo, texto] = c.marcado.split(/\n\n([^]*)/);
           return (
             <li key={i}>
-              <h2>{marcar(titulo)}</h2>
+              <h2>{achados.resposta && `[${i + 1}] `}{marcar(titulo)}
+                {achados.citados?.includes(i + 1) && <small> · citado na resposta</small>}</h2>
               <div className="guardado">{marcar(texto)}</div>
               <p><button className="link" onClick={() => aoAbrir(c.corrida)}>Abrir a corrida</button>
                 <small>{nota(c, achados.modo)}</small></p>

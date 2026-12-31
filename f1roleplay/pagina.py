@@ -8,8 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import banco as bd
-from . import (busca, carreiras, consulta, corridas, importacao, lembrancas, memoria, pacotes, painel, prompts, resumo,
-               textos)
+from . import (busca, carreiras, consulta, corridas, importacao, lembrancas, memoria, pacotes, painel, prompts, respostas,
+               resumo, textos)
 from .ids import CARREIRAS, MODOS, PISTAS, nome
 from .save import SaveIlegivel
 
@@ -190,6 +190,10 @@ def buscar_nos_textos(banco, corpo):
                              _texto(corpo, "modo"))
 
 
+def responder(banco, corpo):
+    return respostas.responder(banco, _numero(corpo, "carreira"), _texto(corpo, "pergunta"), _texto(corpo, "formato"))
+
+
 def listar_carreiras(banco, _corpo):
     return carreiras.listar(banco)
 
@@ -251,6 +255,7 @@ ROTAS = [
     ("POST", r"/api/corridas/(-?\d{1,9})/textos", guardar_texto),
     ("POST", r"/api/corridas/(-?\d{1,9})/textos/(\d{1,9})/apagar", apagar_texto),
     ("POST", r"/api/busca", buscar_nos_textos),
+    ("POST", r"/api/resposta", responder),
     ("GET", r"/api/save", listar_save),
     ("POST", r"/api/save", importar_save),
     ("POST", r"/api/save/atualizar", atualizar_do_save),

@@ -41,6 +41,8 @@ Três decisões explicam o resto:
 | `chunks.py` | Divide os textos guardados em chunks, para a busca. |
 | `busca.py` | Busca nos chunks. Por palavras, usa o FTS5 do SQLite, com o índice montado na memória a cada busca. |
 | `sentido.py` | Busca por sentido, com embeddings feitos por um modelo local no Ollama. Opcional. |
+| `respostas.py` | Responde perguntas com os trechos da busca e um modelo local no Ollama. Opcional. |
+| `ollama.py` | Conversa com o Ollama e explica quando ele falta. |
 | `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
 | `lembrancas.py` | Trechos de corridas anteriores que o jogador escolhe levar para o prompt. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
@@ -76,6 +78,12 @@ vazio ou como `None`.
   têm escalas diferentes.
 - A reação dos jornalistas aparece no chunk, mas fica fora do embedding: ela já puxa o assunto seguinte. Tirá-la
   melhorou a busca nas perguntas de teste; deixar só a resposta piorou.
+- As respostas usam só os 3 primeiros trechos da busca híbrida: com 5, o acerto foi o mesmo nas perguntas de
+  teste, e a resposta demorou mais.
+- Se a pergunta cita uma pista ou "a última corrida", `respostas.py` procura só nela e manda os
+  fatos gravados, todas as entrevistas e os 4 melhores trechos do resto. Os textos não contam tudo o que o jogo
+  gravou, e escolher também entre as entrevistas mudava a resposta conforme o jeito de perguntar. Fatos e
+  entrevistas vão sempre na mesma ordem, para o Ollama reaproveitar a leitura na pergunta seguinte.
 - Na página, corridas gravadas têm número positivo e as só importadas, negativo.
 - O banco usa o modo WAL, para a página abrir enquanto o gravador escreve.
 

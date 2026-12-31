@@ -183,7 +183,8 @@ def _corrida(banco, uid):
     return corridas.buscar(banco, trechos(banco, sessao)[-1]["id"])
 
 
-def _contexto(banco, uid):
+def contexto(banco, uid):
+    """De que corrida um texto fala, pelo `uid` com que ele foi guardado."""
     corrida = _corrida(banco, uid)
     importada, sessao = corrida["importada"], corrida["sessao"]
     carreira = corridas.carreira(banco, corrida)
@@ -206,12 +207,12 @@ def todos(banco):
     contextos, saida = {}, []
     for t in banco.execute("SELECT id, uid, formato, texto FROM textos ORDER BY id"):
         if t["uid"] not in contextos:
-            contextos[t["uid"]] = _contexto(banco, t["uid"])
-        contexto = contextos[t["uid"]]
-        saida += [{**contexto, "texto_id": t["id"], "formato": t["formato"], "parte": parte,
-                   "texto": f"{contexto['onde']} | {parte}\n\n{chunk}",
-                   "essencial": f"{contexto['onde']} | {parte}\n\n{essencial}"}
-                  for parte, chunk, essencial in _dividir(t["formato"], t["texto"], contexto["piloto"])]
+            contextos[t["uid"]] = contexto(banco, t["uid"])
+        de_onde = contextos[t["uid"]]
+        saida += [{**de_onde, "texto_id": t["id"], "formato": t["formato"], "parte": parte,
+                   "texto": f"{de_onde['onde']} | {parte}\n\n{chunk}",
+                   "essencial": f"{de_onde['onde']} | {parte}\n\n{essencial}"}
+                  for parte, chunk, essencial in _dividir(t["formato"], t["texto"], de_onde["piloto"])]
     return saida
 
 

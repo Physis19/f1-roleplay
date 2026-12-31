@@ -165,6 +165,8 @@ tbody tr:last-child > * { border-bottom: 0; }
 .buscar li h2 { margin-bottom: 8px; }
 .buscar li p { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .buscar li .link { min-height: 44px; }
+.resposta { max-width: 860px; padding: 16px; border: 1px solid var(--linha); background: var(--painel); }
+.resposta p { font-size: 18px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; }
 mark { background: var(--marcado); color: inherit; }
 .vazio { padding: 10vh var(--margem); display: grid; gap: 10px; max-width: 62ch; }
 .vazio h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }

@@ -94,7 +94,7 @@ class TestPrompts(ComCorrida):
             self.montar(formato="poema")
 
 
-class TestPagina(ComCorrida):
+class ComPagina(ComCorrida):
     def setUp(self):
         super().setUp()
         self.servidor = Servidor(self.caminho, porta=0)
@@ -116,6 +116,8 @@ class TestPagina(ComCorrida):
         contexto.exception.close()
         return contexto.exception.code
 
+
+class TestPagina(ComPagina):
     def test_abre_a_pagina_e_lista_so_corridas(self):
         self.assertIn("F1 Roleplay", self.pedir("/"))
         corridas = json.loads(self.pedir("/api/corridas"))

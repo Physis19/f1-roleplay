@@ -6,6 +6,7 @@ curto. Só encontra a palavra exata, sem contar acentos e maiúsculas: "discordo
 
 import re
 import sqlite3
+import unicodedata
 
 from . import chunks, sentido
 from .prompts import FORMATOS
@@ -21,6 +22,11 @@ VAZIAS = set("""a o as os um uma uns umas e ou de do da dos das em no na nos nas
 para pra pro com sem que qual quais quem quando quanto quantos quantas onde como porque porquê se foi é era
 ser está estava são eu ele ela eles elas você meu minha seu sua dele dela me te isso esse essa este esta já mais
 sobre""".split())
+
+
+def simples(texto):
+    """Sem acentos e em minúsculas, para comparar nomes."""
+    return unicodedata.normalize("NFD", texto).encode("ascii", "ignore").decode().lower()
 
 
 def _palavras(pergunta):

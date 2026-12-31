@@ -6,7 +6,6 @@ interessa. A página sugere os pilotos citados nas notas, e o jogador escolhe.
 
 import hashlib
 import re
-import unicodedata
 
 from . import busca, chunks, corridas, ollama
 from .ids import PILOTOS
@@ -15,12 +14,8 @@ SUGESTOES = 5
 MAXIMO_NO_PROMPT = 5
 
 
-def _simples(texto):
-    return unicodedata.normalize("NFD", texto).encode("ascii", "ignore").decode().lower()
-
-
 def _cita(texto, piloto):
-    return re.search(rf"\b{re.escape(_simples(piloto).split()[-1])}\b", _simples(texto))
+    return re.search(rf"\b{re.escape(busca.simples(piloto).split()[-1])}\b", busca.simples(texto))
 
 
 def anteriores(banco, numero, carreira):
@@ -31,7 +26,7 @@ def anteriores(banco, numero, carreira):
             for c in chunks.todos(banco) if c["corrida"] in antes]
 
 
-def _entrevistas(lista):
+def entrevistas(lista):
     """O resumo repete a entrevista: só vale onde ela não foi guardada."""
     completas = {c["corrida"] for c in lista if c["parte"] == chunks.ENTREVISTA}
     return [c for c in lista if c["parte"] == chunks.ENTREVISTA
@@ -40,9 +35,9 @@ def _entrevistas(lista):
 
 def pilotos(lista, notas):
     """Citados nas notas e em alguma entrevista anterior."""
-    entrevistas = _entrevistas(lista)
+    faladas = entrevistas(lista)
     return [p for p in dict.fromkeys(PILOTOS.values())
-            if _cita(notas, p) and any(_cita(c["essencial"], p) for c in entrevistas)]
+            if _cita(notas, p) and any(_cita(c["essencial"], p) for c in faladas)]
 
 
 def _resumido(chunk):
@@ -54,7 +49,7 @@ def buscar(banco, lista, pergunta, piloto="", notas=""):
     """{"trechos": [...], "aviso"}. Com `piloto`, só entrevistas que o citam, e a pergunta pode
     ficar vazia: valem os parágrafos das notas que falam dele."""
     if piloto:
-        lista = [c for c in _entrevistas(lista) if _cita(c["essencial"], piloto)]
+        lista = [c for c in entrevistas(lista) if _cita(c["essencial"], piloto)]
         pergunta = pergunta or " ".join(p for p in notas.split("\n") if _cita(p, piloto)) or piloto
     aviso = ""
     try:

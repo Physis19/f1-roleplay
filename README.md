@@ -180,6 +180,19 @@ ollama pull nomic-embed-text-v2-moe
 O modelo roda no seu computador, e os textos não saem dele. A primeira busca por sentido demora mais, porque
 prepara todos os textos.
 
+**Responder** entrega os trechos encontrados a um modelo que escreve a resposta. Ele também roda no seu
+computador, precisa de cerca de 5 GB de memória livre e de mais um download, de 2,5 GB:
+
+```
+ollama pull qwen3:4b-instruct
+```
+
+Se a pergunta cita uma pista ou "a última corrida", ele lê os fatos gravados, as entrevistas e os
+melhores trechos dela. Sem placa de vídeo, a primeira pergunta sobre uma corrida pode levar um minuto.
+
+O modelo é pequeno e pode errar. Os trechos que ele leu aparecem numerados abaixo da resposta, para conferir.
+Perguntas de contar, como "quantas corridas eu venci?", não funcionam aqui: veja a tela "Carreira".
+
 ## Seus dados
 
 Gravações, notas, textos e perfis ficam em `dados/f1roleplay.db`, fora do git. Para fazer uma cópia de
