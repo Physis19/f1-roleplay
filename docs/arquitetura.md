@@ -40,6 +40,7 @@ Três decisões explicam o resto:
 | `textos.py` | Guarda os textos que a LLM escreveu. |
 | `chunks.py` | Divide os textos guardados em chunks, para a busca. |
 | `busca.py` | Busca por palavras nos chunks, com o FTS5 do SQLite. O índice é montado na memória a cada busca. |
+| `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
 | `pagina.py` | Servidor local e API. |
 | `estatico/` | A página compilada. Não edite: ela sai de `pagina/`. |
