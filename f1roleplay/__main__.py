@@ -23,7 +23,8 @@ def main():
     resumir.add_argument("numero", type=int)
     dividir = comandos.add_parser("chunks", help="mostra como os textos guardados são divididos")
     dividir.add_argument("numero", type=int, nargs="?", help="a corrida; sem ela, mostra o total de cada uma")
-    procurar = comandos.add_parser("buscar", help="busca por palavras nos textos guardados")
+    procurar = comandos.add_parser("buscar", help="busca nos textos guardados")
+    procurar.add_argument("--modo", choices=busca.MODOS, default="palavras")
     procurar.add_argument("pergunta", nargs="+")
     avaliar = comandos.add_parser("avaliar", help="mede a busca com perguntas de resposta conhecida")
     avaliar.add_argument("perguntas", nargs="?", default=avaliacao.PERGUNTAS_PADRAO, help="arquivo JSON")
@@ -59,7 +60,7 @@ def main():
             print(chunks.listar(conexao, args.numero))
         elif args.comando == "buscar":
             try:
-                print(busca.listar(conexao, " ".join(args.pergunta)))
+                print(busca.listar(conexao, " ".join(args.pergunta), args.modo))
             except ValueError as erro:
                 sys.exit(str(erro))
         elif args.comando == "avaliar":

@@ -161,6 +161,19 @@ use `py -m f1roleplay pagina --save ARQUIVO`.
 ele está certo, uma atualização do jogo deve ter mudado o save. O que já foi importado continua valendo, e
 o gravador não depende do save.
 
+## Buscar nos textos
+
+A tela "Buscar" procura nos textos guardados da carreira. **Por palavras** funciona sem instalar nada, mas só acha
+palavras iguais. **Por sentido** acha também o que foi dito de outro jeito, e precisa do
+[Ollama](https://ollama.com) ligado, com este modelo de cerca de 1 GB:
+
+```
+ollama pull nomic-embed-text-v2-moe
+```
+
+O modelo roda no seu computador, e os textos não saem dele. A primeira busca por sentido demora mais, porque
+prepara todos os textos.
+
 ## Seus dados
 
 Gravações, notas, textos e perfis ficam em `dados/f1roleplay.db`, fora do git. Para fazer uma cópia de
@@ -172,7 +185,7 @@ segurança, feche o gravador e a página e copie esse arquivo.
 py -m f1roleplay listar      # sessões gravadas
 py -m f1roleplay ver 2       # classificação da sessão 2
 py -m f1roleplay resumo 16   # fatos da corrida 16
-py -m f1roleplay buscar "briga com Verstappen"   # busca por palavras nos textos guardados
+py -m f1roleplay buscar "briga com Verstappen"   # busca nos textos guardados
 py -m f1roleplay chunks 16   # como os textos da corrida 16 são divididos para a busca
 ```
 

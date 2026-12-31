@@ -39,7 +39,8 @@ Três decisões explicam o resto:
 | `painel.py` | A carreira inteira em números, para a tela "Carreira". |
 | `textos.py` | Guarda os textos que a LLM escreveu. |
 | `chunks.py` | Divide os textos guardados em chunks, para a busca. |
-| `busca.py` | Busca por palavras nos chunks, com o FTS5 do SQLite. O índice é montado na memória a cada busca. |
+| `busca.py` | Busca nos chunks. Por palavras, usa o FTS5 do SQLite, com o índice montado na memória a cada busca. |
+| `sentido.py` | Busca por sentido, com embeddings feitos por um modelo local no Ollama. Opcional. |
 | `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
 | `pagina.py` | Servidor local e API. |
@@ -59,6 +60,7 @@ vazio ou como `None`.
 | `eventos`, `posicoes`, `danos`, `condicoes` | O que muda durante a sessão, com o tempo em que mudou. |
 | `notas` | Texto do jogador por corrida. |
 | `textos` | O que a LLM escreveu sobre a corrida, com o prompt que gerou cada texto. |
+| `embeddings` | Cache dos chunks em números, por modelo. Pode ser apagado. |
 | `carreiras`, `perfis`, `temporadas` | Carreiras e a quem pertence cada temporada. |
 | `importacoes`, `importadas` | Carreiras e corridas vindas do save. |
 

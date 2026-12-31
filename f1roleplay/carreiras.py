@@ -131,3 +131,4 @@ def apagar(banco, carreira, confirmacao):
         for tabela in ("temporadas", "perfis", "importadas", "importacoes"):
             banco.execute(f"DELETE FROM {tabela} WHERE carreira_id=?", (carreira,))
         banco.execute("DELETE FROM carreiras WHERE id=?", (carreira,))
+        banco.execute("DELETE FROM embeddings")  # é só um cache, e pode ter algo dela

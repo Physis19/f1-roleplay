@@ -8,7 +8,7 @@ Basta achar um dos certos. Sem nenhum, a resposta não está nos textos: a pergu
 import json
 
 from . import banco as bd
-from . import busca, chunks
+from . import busca, chunks, sentido
 
 PERGUNTAS_PADRAO = bd.CAMINHO_PADRAO.parent / "perguntas.json"
 CORTES = (1, 3, 5, 10)
@@ -45,18 +45,29 @@ def medir(lista, perguntas, buscar):
 
 def relatorio(banco, caminho=PERGUNTAS_PADRAO):
     lista, perguntas = chunks.todos(banco), ler(caminho)
-    medidas = medir(lista, perguntas, busca.por_palavras)
-    linhas = [f"{posicao or '-':>3}  {p['pergunta']} ({p['tipo']})" for p, posicao in medidas]
+    medidas, avisos = {}, []
+    for modo, buscar in busca.MODOS.items():
+        try:
+            medidas[modo] = medir(lista, perguntas, lambda l, p, buscar=buscar: buscar(banco, l, p))
+        except sentido.SemOllama as erro:
+            avisos.append(f"Sem \"{modo}\": {erro}")
+    colunas = "".join(f"{modo:>10}" for modo in medidas)
+    linhas = [*avisos, f"Posição do primeiro chunk certo ({busca.LIMITE} por busca):", colunas]
+    for juntas in zip(*medidas.values()):
+        p = juntas[0][0]
+        linhas.append("".join(f"{posicao or '-':>10}" for _, posicao in juntas) + f"  {p['pergunta']} ({p['tipo']})")
     linhas.append("\nPerguntas com um chunk certo entre os primeiros:")
-    linhas.append(f"{'':<18}" + "".join(f"{f'{corte}':>9}" for corte in CORTES))
-    for tipo in [*dict.fromkeys(p["tipo"] for p, _ in medidas), None]:
-        posicoes = [posicao for p, posicao in medidas if tipo in (None, p["tipo"])]
-        linhas.append(f"{tipo or 'todas':<18}" + "".join(
-            f"{f'{sum(bool(x) and x <= corte for x in posicoes)}/{len(posicoes)}':>9}" for corte in CORTES))
+    linhas.append(f"{'':<28}" + "".join(f"{corte:>8}" for corte in CORTES))
+    com_resposta = [p for p in perguntas if p["certos"]]
+    for tipo in [*dict.fromkeys(p["tipo"] for p in com_resposta), None]:
+        for modo, medida in medidas.items():
+            posicoes = [posicao for p, posicao in medida if tipo in (None, p["tipo"])]
+            linhas.append(f"{tipo or 'todas':<18}{modo:<10}" + "".join(
+                f"{f'{sum(bool(x) and x <= corte for x in posicoes)}/{len(posicoes)}':>8}" for corte in CORTES))
     sem = [p["pergunta"] for p in perguntas if not p["certos"]]
     if sem:
-        linhas.append("\nSem resposta nos textos, com a nota do primeiro resultado:")
+        linhas += ["\nSem resposta nos textos, com a nota do primeiro resultado:", colunas]
         for pergunta in sem:
-            achados = busca.por_palavras(lista, pergunta)
-            linhas.append(f"{achados[0]['nota'] if achados else '-':>5}  {pergunta}")
+            primeiros = [busca.MODOS[modo](banco, lista, pergunta)[:1] for modo in medidas]
+            linhas.append("".join(f"{c[0]['nota'] if c else '-':>10}" for c in primeiros) + f"  {pergunta}")
     return "\n".join(linhas)

@@ -167,7 +167,8 @@ def _numero(corpo, campo):
 
 
 def buscar_nos_textos(banco, corpo):
-    return busca.na_carreira(banco, _numero(corpo, "carreira"), _texto(corpo, "pergunta"), _texto(corpo, "formato"))
+    return busca.na_carreira(banco, _numero(corpo, "carreira"), _texto(corpo, "pergunta"), _texto(corpo, "formato"),
+                             _texto(corpo, "modo"))
 
 
 def listar_carreiras(banco, _corpo):

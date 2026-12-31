@@ -254,13 +254,13 @@ class TestPagina(ComCorrida):
     def test_busca_so_nos_textos_da_carreira(self):
         carreira = self.criar()
         self.pedir("/api/corridas/2/textos", {"formato": "redes", "texto": "Que chuva!"})
-        busca = {"pergunta": "chuva", "formato": "", "carreira": carreira}
+        busca = {"pergunta": "chuva", "formato": "", "modo": "palavras", "carreira": carreira}
         achado, = json.loads(self.pedir("/api/busca", busca))
         self.assertEqual((achado["corrida"], achado["formato"]), (2, "redes"))
         self.assertIn("\x02chuva\x03", achado["marcado"])
         for outra in ({"carreira": None}, {"formato": "materia"}, {"pergunta": "sol"}):
             self.assertEqual(json.loads(self.pedir("/api/busca", {**busca, **outra})), [])
-        for errado in ({"formato": "poema"}, {"pergunta": " ?"}, {"carreira": "1"}):
+        for errado in ({"formato": "poema"}, {"pergunta": " ?"}, {"carreira": "1"}, {"modo": "magia"}):
             self.assertEqual(self.erro("/api/busca", {**busca, **errado}), 400)
 
     def test_recusa_pedidos_errados(self):

@@ -1,13 +1,13 @@
-"""Busca nos textos guardados, por palavras.
+"""Busca nos textos guardados, por palavras ou por sentido (sentido.py).
 
-A ordem vem do BM25: vale mais a palavra rara entre os chunks e a que se repete em um chunk
+Por palavras, a ordem vem do BM25: vale mais a palavra rara entre os chunks e a que se repete em um chunk
 curto. Só encontra a palavra exata, sem contar acentos e maiúsculas: "discordou" não acha "discordo".
 """
 
 import re
 import sqlite3
 
-from . import chunks
+from . import chunks, sentido
 from .prompts import FORMATOS
 
 LIMITE = 10
@@ -49,18 +49,27 @@ def por_palavras(lista, pergunta, limite=LIMITE):
     return [{**lista[i], "nota": round(nota, 2), "marcado": marcado} for i, nota, marcado in achados]
 
 
-def na_carreira(banco, carreira, pergunta, formato=""):
+# modo -> buscar(banco, chunks, pergunta), do melhor para o pior
+MODOS = {
+    "palavras": lambda banco, lista, pergunta: por_palavras(lista, pergunta),
+    "sentido": lambda banco, lista, pergunta: sentido.por_sentido(banco, lista, pergunta, LIMITE),
+}
+
+
+def na_carreira(banco, carreira, pergunta, formato="", modo="palavras"):
     """`carreira` None busca nas corridas avulsas, e `formato` vazio, em todos."""
+    if modo not in MODOS:
+        raise ValueError("Modo de busca desconhecido.")
     if formato and formato not in FORMATOS:
         raise ValueError("Formato desconhecido.")
-    return por_palavras([c for c in chunks.todos(banco) if c["carreira"] == carreira
-                         and formato in ("", c["formato"])], pergunta)
+    return MODOS[modo](banco, [c for c in chunks.todos(banco) if c["carreira"] == carreira
+                               and formato in ("", c["formato"])], pergunta)
 
 
-def listar(banco, pergunta):
+def listar(banco, pergunta, modo="palavras"):
     """Para testar no terminal, em todas as carreiras."""
-    achados = por_palavras(chunks.todos(banco), pergunta)
+    achados = MODOS[modo](banco, chunks.todos(banco), pergunta)
     return "\n\n".join(
-        f"[{i}] nota {c['nota']:.2f}, corrida {c['corrida']}\n"
+        f"[{i}] nota {c['nota']}, corrida {c['corrida']}\n"
         + c["marcado"].replace(ABRE, "[").replace(FECHA, "]")
         for i, c in enumerate(achados, 1)) or "Nada encontrado."

@@ -15,6 +15,7 @@ export default function Buscar({ carreira, aoAbrir }) {
   const antes = ultima.carreira === carreira ? ultima : {};
   const [pergunta, setPergunta] = useState(antes.pergunta || "");
   const [formato, setFormato] = useState(antes.formato || "");
+  const [modo, setModo] = useState(antes.modo || "palavras");
   const [achados, setAchados] = useState(antes.achados || null);
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState("");
@@ -23,12 +24,12 @@ export default function Buscar({ carreira, aoAbrir }) {
     e.preventDefault();
     setOcupado(true);
     setErro("");
+    setAchados(null);
     try {
-      const novos = await api("busca", { carreira, pergunta, formato });
-      ultima = { carreira, pergunta, formato, achados: novos };
-      setAchados(novos);
+      const novos = await api("busca", { carreira, pergunta, formato, modo });
+      ultima = { carreira, pergunta, formato, modo, achados: { modo, lista: novos } };
+      setAchados(ultima.achados);
     } catch (falha) {
-      setAchados(null);
       setErro(falha.message);
     } finally { setOcupado(false); }
   }
@@ -39,25 +40,30 @@ export default function Buscar({ carreira, aoAbrir }) {
       <form role="search" onSubmit={buscar}>
         <input type="search" aria-label="O que buscar" value={pergunta} onChange={(e) => setPergunta(e.target.value)}
           placeholder="Ex.: toque com Verstappen em Jeddah" />
+        <select aria-label="Modo de busca" value={modo} onChange={(e) => setModo(e.target.value)}>
+          <option value="palavras">Por palavras</option>
+          <option value="sentido">Por sentido</option>
+        </select>
         <select aria-label="Formato" value={formato} onChange={(e) => setFormato(e.target.value)}>
           <option value="">Todos os formatos</option>
           {FORMATOS.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
         </select>
-        <button className="principal" disabled={ocupado || !pergunta.trim()}>Buscar</button>
+        <button className="principal" disabled={ocupado || !pergunta.trim()}>{ocupado ? "Buscando…" : "Buscar"}</button>
       </form>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      <p className="suave" role="status">{achados && (achados.length
-        ? plural(achados.length, "trecho encontrado", "trechos encontrados") + ", do mais ao menos relevante"
-        : "Nada encontrado. A busca só acha palavras iguais; tente outras.")}</p>
+      <p className="suave" role="status">{achados && (achados.lista.length
+        ? plural(achados.lista.length, "trecho encontrado", "trechos encontrados") + ", do mais ao menos relevante"
+        : achados.modo === "palavras" ? "Nada encontrado. Esta busca só acha palavras iguais; tente outras ou busque por sentido."
+          : "Nenhum texto guardado para buscar.")}</p>
       <ol>
-        {achados?.map((c, i) => {
+        {achados?.lista.map((c, i) => {
           const [titulo, texto] = c.marcado.split(/\n\n([^]*)/);
           return (
             <li key={i}>
               <h2>{marcar(titulo)}</h2>
               <div className="guardado">{marcar(texto)}</div>
               <p><button className="link" onClick={() => aoAbrir(c.corrida)}>Abrir a corrida</button>
-                <small>nota {c.nota.toFixed(2).replace(".", ",")}</small></p>
+                <small>{achados.modo === "sentido" ? "semelhança" : "nota"} {String(c.nota).replace(".", ",")}</small></p>
             </li>);
         })}
       </ol>

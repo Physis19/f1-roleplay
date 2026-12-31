@@ -2,8 +2,9 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from f1roleplay import avaliacao, textos
+from f1roleplay import avaliacao, sentido, textos
 
 from .test_pagina import ComCorrida
 
@@ -34,10 +35,12 @@ class TestRelatorio(ComCorrida):
             arquivo = Path(pasta) / "perguntas.json"
             arquivo.write_text(json.dumps([pergunta("Teve chuva?", "chuva decidiu"), pergunta("desgaste", "pneu acabou"),
                                            pergunta("Qual o salário?")]), encoding="utf-8")
-            texto = avaliacao.relatorio(self.banco, arquivo)
+            with mock.patch.object(sentido, "ENDERECO", "http://127.0.0.1:9"):
+                texto = avaliacao.relatorio(self.banco, arquivo)
+            self.assertIn("Sem \"sentido\"", texto)
             self.assertRegex(texto, r"  1  Teve chuva\?")
             self.assertRegex(texto, r"  -  desgaste")
-            self.assertRegex(texto, r"todas +1/2")
+            self.assertRegex(texto, r"todas +palavras +1/2")
             self.assertRegex(texto, r"    -  Qual o salário")
             arquivo.write_text('[{"pergunta": "a"}]')
             with self.assertRaises(ValueError):

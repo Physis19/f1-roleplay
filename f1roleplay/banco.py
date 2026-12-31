@@ -108,6 +108,15 @@ CREATE TABLE IF NOT EXISTS textos (
 );
 CREATE INDEX IF NOT EXISTS textos_uid ON textos (uid);
 
+-- Os chunks dos textos em números, para a busca por sentido. É só um cache: o que faltar
+-- é calculado de novo.
+CREATE TABLE IF NOT EXISTS embeddings (
+    modelo TEXT NOT NULL,
+    chunk  TEXT NOT NULL,                   -- SHA-256 do texto do chunk
+    vetor  BLOB NOT NULL,                   -- floats de 32 bits
+    PRIMARY KEY (modelo, chunk)
+);
+
 CREATE TABLE IF NOT EXISTS carreiras (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     nome      TEXT NOT NULL,
