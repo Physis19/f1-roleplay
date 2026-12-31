@@ -52,6 +52,44 @@ Ana foi direta nas respostas e não quis falar mal
 de ninguém.
 Depois, saiu rindo."""
 
+COLADA = """Ana chega à zona mista.
+
+Helena Duarte — Rádio Pista:
+Ana, você esperava esse resultado?
+
+(Aguardando sua resposta como Ana Prado.)
+Não, nem perto
+
+Foi um dia bom
+
+Ela ri. O próximo se aproxima.
+
+Pietro Sala — Gazzetta del Box:
+E o Bellini?
+
+(Aguardando sua resposta como Ana Prado.)
+
+Ele quebrou
+
+*A frase *"Ele quebrou"* cala a sala.*
+
+*O assessor chama Rita Melo.*
+
+**Rita Melo — *Volta Rápida*:**
+E agora?
+
+*(Aguardando sua última resposta como Ana Prado para encerrarmos a entrevista.)*
+
+Férias
+
+---
+
+### Resumo da entrevista
+
+Ana foi direta.
+
+Depois, saiu rindo."""
+
 REDES = """### 📱 Publicação de Ana Prado
 
 **Ana Prado** `@anaprado`
@@ -95,6 +133,15 @@ class TestDividir(unittest.TestCase):
              "O assessor encerra a coletiva."),
             (chunks.RESUMO, "Ana foi direta nas respostas e não quis falar mal de ninguém."),
             (chunks.RESUMO, "Depois, saiu rindo.")])
+
+    def test_conversa_colada_do_chat_nao_diz_quem_fala(self):
+        self.assertEqual(chunks.dividir("entrevista", COLADA, "Ana Prado"), [
+            ("Entrevista", "Ana chega à zona mista.\nHelena Duarte — Rádio Pista: Ana, você esperava esse resultado?\n"
+             "Ana Prado: Não, nem perto Foi um dia bom\nEla ri. O próximo se aproxima."),
+            ("Entrevista", "Pietro Sala — Gazzetta del Box: E o Bellini?\nAna Prado: Ele quebrou\n"
+             "A frase \"Ele quebrou\" cala a sala. O assessor chama Rita Melo."),
+            ("Entrevista", "Rita Melo — Volta Rápida: E agora?\nAna Prado: Férias"),
+            (chunks.RESUMO, "Ana foi direta."), (chunks.RESUMO, "Depois, saiu rindo.")])
 
     def test_separa_a_reacao_do_essencial(self):
         for texto, resposta, reacao in ((COMPLETA, "— Ele quebrou.", "encerra."), (CONVERSA, "Ana Prado: Ele quebrou", "coletiva.")):

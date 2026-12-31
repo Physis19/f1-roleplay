@@ -20,7 +20,8 @@ _REACAO = "\x01"  # separa a resposta da cena que vem depois dela
 # Conversa exportada: "Response:" é a LLM, no papel dos jornalistas, e "User prompt:", o jogador.
 _FALA = re.compile(r"(Response|User prompt):")
 _ESPERA = re.compile(r"\(Aguardando sua [^)]*\)")
-_NOME = r"[A-ZÀ-Ý][\w.'’-]+(?: [A-ZÀ-Ý][\w.'’-]+)+"
+# Ponto, só em inicial ("J. Costa"): o fim da frase anterior não é parte do nome.
+_NOME = r"[A-ZÀ-Ý](?:\.|[\w'’-]+)(?: [A-ZÀ-Ý](?:\.|[\w'’-]+))+"
 _JORNALISTA = re.compile(rf"{_NOME} — [^:.?!]{{2,40}}: ")
 
 
@@ -66,10 +67,35 @@ def _materia(texto, _piloto):
     return [("Matéria", b) for b in ["\n".join(blocos[:abertura]), *blocos[abertura:]] if b]
 
 
-def _conversa(texto, piloto):
-    """Entrevista feita pergunta por pergunta. A cena depois da resposta fica com ela."""
+def _exportada(texto):
+    """Falas e resumo da conversa exportada em PDF."""
     texto, _, resumo = re.sub(_ESPERA, "", texto).partition(f"\n{RESUMO}\n")
     _, *falas = _FALA.split(texto)
+    return falas, _paragrafos(resumo) if resumo.strip() else []
+
+
+def _colada(texto):
+    """Falas e resumo da conversa copiada do chat, que não diz quem fala.
+
+    A resposta do jogador vem depois de "(Aguardando sua resposta…)". O último bloco antes da próxima
+    pergunta é a cena da LLM, e também os anteriores a ele que estiverem em itálico.
+    """
+    texto, _, resumo = re.sub(rf"(?m)^(?:#+ )?{RESUMO}\s*$", "\0", texto).partition("\0")
+    abertura, *partes = re.split(rf"\*?{_ESPERA.pattern}\*?", texto)
+    falas = ["Response", abertura]
+    for parte in partes:
+        blocos = _blocos(parte)
+        pergunta = next((i for i, b in enumerate(blocos) if _JORNALISTA.match(" ".join(_limpar(b).split()))),
+                        len(blocos))
+        cena = max(pergunta - 1, min(pergunta, 1))
+        while cena > 1 and blocos[cena - 1].startswith("*"):
+            cena -= 1
+        falas += ["User prompt", "\n".join(blocos[:cena]), "Response", "\n".join(blocos[cena:])]
+    return [_limpar(f) for f in falas], _blocos(resumo)
+
+
+def _conversa(falas, resumo, piloto):
+    """Entrevista feita pergunta por pergunta. A cena depois da resposta fica com ela."""
     trocas, cena = [], ""
     for quem, fala in zip(falas[::2], falas[1::2]):
         fala = " ".join(fala.split())
@@ -85,12 +111,14 @@ def _conversa(texto, piloto):
         if pergunta:
             trocas.append([pergunta] if trocas or not cena else [cena, pergunta])
     return ([(ENTREVISTA, "\n".join(t)) for t in trocas]
-            + [(RESUMO, p) for p in (_paragrafos(resumo) if resumo.strip() else [])])
+            + [(RESUMO, p) for p in resumo])
 
 
 def _entrevista(texto, piloto):
     if _FALA.search(texto):
-        return _conversa(texto, piloto)
+        return _conversa(*_exportada(texto), piloto)
+    if _ESPERA.search(texto):
+        return _conversa(*_colada(texto), piloto)
     antes, _, resumo = re.sub(rf"(?m)^#+ {RESUMO}\s*$", "\0", texto).partition("\0")
     trocas, em_pergunta, perguntou = [], False, False
     for bloco in _blocos(antes):
