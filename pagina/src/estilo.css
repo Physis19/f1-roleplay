@@ -150,6 +150,12 @@ tbody tr:last-child > * { border-bottom: 0; }
 .textos .cabeca { margin: 0; }
 .guardado { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; margin-bottom: 14px; }
 
+.lembrancas { display: grid; gap: 14px; }
+.lembrancas form { display: flex; gap: 8px; }
+.lembrancas form input { flex: 1; min-width: 0; }
+.lembrancas .guardado { margin: 4px 0 10px; font-size: 15px; }
+.lembrancas article { border-left: 3px solid var(--linha); padding-left: 12px; }
+.lembrancas article.escolhido { border-color: var(--destaque); }
 .buscar { padding: 28px var(--margem) 60px; border-top: 1px solid var(--linha); display: grid; gap: 16px; }
 .buscar h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
 .buscar form { display: flex; flex-wrap: wrap; gap: 8px; max-width: 860px; }

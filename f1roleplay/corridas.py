@@ -106,3 +106,10 @@ def da_carreira(banco, numero):
         nova = {**c, "refeita": depois is not None, "temporada": temporada}
         ordem.insert(len(ordem) if depois is None else depois, nova)
     return ordem
+
+
+def na_carreira(banco, numero, carreira):
+    """(corridas da carreira, posição da corrida `numero` entre elas)."""
+    todas = da_carreira(banco, carreira)
+    uid = buscar(banco, numero)["uid"]
+    return todas, next(i for i, c in enumerate(todas) if c["uid"] == uid)

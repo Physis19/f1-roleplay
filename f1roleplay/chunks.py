@@ -8,11 +8,13 @@ guardado a cada uso, e mudar a divisão não exige converter o banco.
 import re
 
 from . import carreiras, corridas
+from .consulta import trechos
 from .ids import PISTAS, nome
 
 # O modelo de embeddings ignora o que passa de 512 tokens, e o contexto também ocupa espaço.
 TAMANHO_MAXIMO = 1600
 
+ENTREVISTA = "Entrevista"
 RESUMO = "Resumo da entrevista"
 _REACAO = "\x01"  # separa a resposta da cena que vem depois dela
 # Conversa exportada: "Response:" é a LLM, no papel dos jornalistas, e "User prompt:", o jogador.
@@ -82,7 +84,7 @@ def _conversa(texto, piloto):
             trocas[-1] += [_REACAO, cena]
         if pergunta:
             trocas.append([pergunta] if trocas or not cena else [cena, pergunta])
-    return ([("Entrevista", "\n".join(t)) for t in trocas]
+    return ([(ENTREVISTA, "\n".join(t)) for t in trocas]
             + [(RESUMO, p) for p in (_paragrafos(resumo) if resumo.strip() else [])])
 
 
@@ -108,7 +110,7 @@ def _entrevista(texto, piloto):
     # Sem nenhuma pergunta, o que vem antes do resumo é só a cena final.
     if resumo and not perguntou:
         trocas = []
-    return ([("Entrevista", "\n".join(t)) for t in trocas]
+    return ([(ENTREVISTA, "\n".join(t)) for t in trocas]
             + [(RESUMO, b) for b in _blocos(resumo)])
 
 
@@ -148,7 +150,9 @@ def dividir(formato, texto, piloto=""):
 def _corrida(banco, uid):
     if uid.startswith("save:"):
         return corridas.buscar(banco, -int(uid[5:]))
-    return corridas.buscar(banco, banco.execute("SELECT id FROM sessoes WHERE uid=?", (uid,)).fetchone()["id"])
+    # O uid é o do primeiro trecho, e o número da corrida, o do último: ela pode ter sido retomada.
+    sessao = banco.execute("SELECT * FROM sessoes WHERE uid=?", (uid,)).fetchone()
+    return corridas.buscar(banco, trechos(banco, sessao)[-1]["id"])
 
 
 def _contexto(banco, uid):

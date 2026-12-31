@@ -110,6 +110,10 @@ Escolha a corrida, abra a aba "Escrever" e conte como ela foi: estratégia, clim
 são salvas sozinhas e valem ainda mais em uma corrida só importada, em que o programa conhece
 apenas o resultado.
 
+Quando houver textos guardados de corridas anteriores, "O que já foi dito" traz falas antigas para o prompt.
+Clique em um piloto citado nas notas ou busque um assunto, e escolha até 5 trechos. Assim, um jornalista pode
+cobrar algo que o piloto disse antes.
+
 Depois escolha o formato e as opções, copie o prompt e cole na LLM. Se gostar do resultado, cole a resposta
 em "Texto que a LLM escreveu": ela fica guardada na corrida, junto com o prompt que a gerou.
 

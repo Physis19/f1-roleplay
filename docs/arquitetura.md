@@ -42,6 +42,7 @@ Três decisões explicam o resto:
 | `busca.py` | Busca nos chunks. Por palavras, usa o FTS5 do SQLite, com o índice montado na memória a cada busca. |
 | `sentido.py` | Busca por sentido, com embeddings feitos por um modelo local no Ollama. Opcional. |
 | `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
+| `lembrancas.py` | Trechos de corridas anteriores que o jogador escolhe levar para o prompt. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
 | `pagina.py` | Servidor local e API. |
 | `estatico/` | A página compilada. Não edite: ela sai de `pagina/`. |

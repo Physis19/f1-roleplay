@@ -1,6 +1,7 @@
 import unittest
 
-from f1roleplay import chunks, textos
+from f1roleplay import chunks, corridas, simulador, textos
+from f1roleplay.gravador import Gravador
 
 from .test_pagina import ComCorrida
 
@@ -135,6 +136,20 @@ class TestTodos(ComCorrida):
         self.assertTrue(achados[1]["texto"].startswith(f"{achados[1]['onde']} | Matéria\n\nA largada"))
         self.assertIn("A largada", chunks.listar(self.banco, 2))
         self.assertIn("nessa corrida", chunks.listar(self.banco, 99))
+
+    def test_corrida_retomada_usa_o_numero_da_lista(self):
+        uid = self.banco.execute("SELECT uid FROM sessoes WHERE id=2").fetchone()["uid"]
+        textos.guardar(self.banco, uid, "materia", MATERIA)
+        r = simulador._Sessao(99, 15)
+        r.tempo = 210.0
+        ordem = list(range(20))
+        gravador = Gravador(self.banco, lambda _: None)
+        for dados in (r.sessao(), r.participantes(), r.voltas(ordem, 3), r.classificacao(ordem, ordem, 5)):
+            gravador.receber(dados)
+        gravador.gravar()
+        corrida, = corridas.terminadas(self.banco)
+        self.assertNotEqual(corrida["id"], 2)
+        self.assertEqual({c["corrida"] for c in chunks.todos(self.banco)}, {corrida["id"]})
 
 
 if __name__ == "__main__":

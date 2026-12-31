@@ -83,8 +83,11 @@ def _memoria(historico):
     return "## Memória da carreira\n" + "\n\n".join(partes) if partes else None
 
 
-def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato=()):
-    """`fatos` vem de resumo.montar e `historico`, de memoria.montar. Levanta ValueError se o formato não existe."""
+def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato=(), trechos=()):
+    """`fatos` vem de resumo.montar, `historico`, de memoria.montar e `trechos`, de lembrancas.escolhidas.
+
+    Levanta ValueError se o formato não existe.
+    """
     opcoes = opcoes or {}
     if opcoes.get("formato") not in FORMATOS:
         raise ValueError("Formato desconhecido.")
@@ -105,6 +108,9 @@ def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato
     memoria = _memoria(historico) if historico else None
     if memoria:
         partes.append(memoria)
+    if trechos:
+        partes.append("## O que já foi dito\n" + "\n\n".join(
+            f"### {t['onde']} | {t['parte']}\n{t['texto']}" for t in trechos))
 
     voltas = f", {fatos['voltas_previstas']} voltas" if fatos["voltas_previstas"] else ""
     corrida = [f"{fatos['sessao']} em {fatos['pista']}{voltas}.",
@@ -123,7 +129,8 @@ def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato
         "ultrapassagens ou batidas.",
         "Você pode criar opiniões, falas, emoções e bastidores que combinem com os fatos.",
         "Não afirme que algo é estreia, primeira vez, sequência ou recorde, nem cite corridas "
-        "anteriores, a menos que esteja nos fatos, no perfil, na memória ou nas notas.",
+        "anteriores, a menos que esteja nos fatos, no perfil, na memória"
+        + (", em \"O que já foi dito\"" if trechos else "") + " ou nas notas.",
         "Isso também vale para o que jornalistas, fãs e outros personagens dizem: eles podem exagerar "
         "na opinião, mas não citar episódios passados, de nenhum piloto, nem clima, calor ou horário "
         "que não estejam aqui.",
@@ -156,6 +163,12 @@ def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato
         if not historico["completa"]:
             regras.append("A memória só conta as corridas gravadas. Não apresente os pontos somados "
                           "como a pontuação oficial do campeonato.")
+    if trechos:
+        regras.append("\"O que já foi dito\" traz trechos de textos sobre corridas anteriores. São falas e "
+                      "opiniões de personagens: se algum contradisser os fatos, valem os fatos.")
+        regras.append("Use esses trechos como lembrança, em uma ou duas referências naturais: alguém pode "
+                      f"cobrar uma fala antiga, e {piloto} pode mantê-la ou mudar de ideia. Entre aspas, "
+                      "só cite o que está escrito ali. Não recrie a cena antiga nem repita as perguntas dela.")
     if fatos["encurtada"]:
         regras.append("A corrida foi encurtada no jogo. Não comente a duração nem o total de voltas; "
                       "trate-a como uma corrida normal.")
