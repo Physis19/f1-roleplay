@@ -1,16 +1,11 @@
-"""Busca por sentido: compara os embeddings da pergunta e dos chunks.
-
-O modelo roda no Ollama, um programa à parte e opcional. O resto do projeto funciona sem ele.
-"""
+"""Busca por sentido: compara os embeddings da pergunta e dos chunks."""
 
 import hashlib
-import json
-import urllib.error
-import urllib.request
 from array import array
 from operator import mul
 
-ENDERECO = "http://127.0.0.1:11434"
+from . import ollama
+
 MODELO = "nomic-embed-text-v2-moe"
 # O que cada modelo espera antes da pergunta e antes do chunk. Sem isso, a busca piora sem avisar.
 PREFIXOS = {
@@ -20,27 +15,10 @@ PREFIXOS = {
         "Instruct: Given a web search query, retrieve relevant passages that answer the query\nQuery:", ""),
 }
 POR_VEZ = 16
-# Um proxy configurado no sistema não pode receber os textos.
-_abrir = urllib.request.build_opener(urllib.request.ProxyHandler({})).open
-
-
-class SemOllama(ValueError):
-    pass
 
 
 def _embeddings(textos, modelo):
-    pedido = urllib.request.Request(
-        f"{ENDERECO}/api/embed", json.dumps({"model": modelo, "input": textos}).encode(),
-        {"Content-Type": "application/json"})
-    try:
-        with _abrir(pedido, timeout=120) as resposta:
-            return json.load(resposta)["embeddings"]
-    except urllib.error.HTTPError as erro:
-        if erro.code == 404:
-            raise SemOllama(f"O modelo não está no Ollama. Baixe com: ollama pull {modelo}") from None
-        raise SemOllama(f"O Ollama respondeu com o erro {erro.code}.") from None
-    except OSError:
-        raise SemOllama("A busca por sentido precisa do Ollama ligado.") from None
+    return ollama.pedir("embed", {"model": modelo, "input": textos}, "A busca por sentido")["embeddings"]
 
 
 def _chave(texto):

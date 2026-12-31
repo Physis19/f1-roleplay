@@ -8,7 +8,7 @@ import hashlib
 import re
 import unicodedata
 
-from . import busca, chunks, corridas, sentido
+from . import busca, chunks, corridas, ollama
 from .ids import PILOTOS
 
 SUGESTOES = 5
@@ -59,7 +59,7 @@ def buscar(banco, lista, pergunta, piloto="", notas=""):
     aviso = ""
     try:
         achados = busca.hibrida(banco, lista, pergunta, SUGESTOES)
-    except sentido.SemOllama as erro:
+    except ollama.SemOllama as erro:
         achados = busca.por_palavras(lista, pergunta, SUGESTOES)
         aviso = f"{erro} Por enquanto, a busca é só por palavras."
     return {"trechos": [_resumido(c) for c in achados], "aviso": aviso}

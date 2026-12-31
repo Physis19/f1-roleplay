@@ -8,7 +8,7 @@ Basta achar um dos certos. Sem nenhum, a resposta não está nos textos: a pergu
 import json
 
 from . import banco as bd
-from . import busca, chunks, sentido
+from . import busca, chunks, ollama
 
 PERGUNTAS_PADRAO = bd.CAMINHO_PADRAO.parent / "perguntas.json"
 CORTES = (1, 3, 5, 10)
@@ -49,7 +49,7 @@ def relatorio(banco, caminho=PERGUNTAS_PADRAO):
     for modo, buscar in busca.MODOS.items():
         try:
             medidas[modo] = medir(lista, perguntas, lambda l, p, buscar=buscar: buscar(banco, l, p))
-        except sentido.SemOllama as erro:
+        except ollama.SemOllama as erro:
             avisos.append(f"Sem \"{modo}\": {erro}")
     colunas = "".join(f"{modo:>10}" for modo in medidas)
     linhas = [*avisos, f"Posição do primeiro chunk certo ({busca.LIMITE} por busca):", colunas]

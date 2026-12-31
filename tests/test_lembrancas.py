@@ -1,7 +1,7 @@
 import unittest
 from unittest import mock
 
-from f1roleplay import chunks, corridas, lembrancas, pagina, sentido, textos
+from f1roleplay import chunks, corridas, lembrancas, ollama, pagina, sentido, textos
 
 from .test_memoria import ComCarreira
 
@@ -20,15 +20,17 @@ ENTREVISTA = """**1. Helena Duarte — *Rádio Pista***
 Ana não se arrepende da briga com o Verstappen."""
 
 
-class TestLembrancas(ComCarreira):
-    def setUp(self):
-        super().setUp()
-        troca = mock.patch.object(sentido, "_embeddings", side_effect=sentido.SemOllama("Ollama desligado."))
-        troca.start()
-        self.addCleanup(troca.stop)
-
+class ComTextos(ComCarreira):
     def guardar(self, numero, texto, formato="entrevista"):
         textos.guardar(self.banco, corridas.buscar(self.banco, numero)["uid"], formato, texto)
+
+
+class TestLembrancas(ComTextos):
+    def setUp(self):
+        super().setUp()
+        troca = mock.patch.object(sentido, "_embeddings", side_effect=ollama.SemOllama("Ollama desligado."))
+        troca.start()
+        self.addCleanup(troca.stop)
 
     def tres_corridas(self):
         antes, meio, depois = self.correr(3, 3), self.correr(4, 5), self.correr(5, 7)

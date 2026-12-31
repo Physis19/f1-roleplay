@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from f1roleplay import banco, busca, sentido
+from f1roleplay import banco, busca, ollama, sentido
 
 CHUNKS = [{"texto": t} for t in ("Ana discorda da equipe.", "A chuva decidiu.", "O pneu acabou.")]
 ASSUNTOS = ("discord", "chuva", "pneu")
@@ -64,8 +64,8 @@ class TestPorSentido(unittest.TestCase):
 
 class TestSemOllama(unittest.TestCase):
     def test_explica_que_ele_esta_desligado(self):
-        with mock.patch.object(sentido, "ENDERECO", "http://127.0.0.1:9"):
-            with self.assertRaisesRegex(sentido.SemOllama, "ligado"):
+        with mock.patch.object(ollama, "ENDERECO", "http://127.0.0.1:9"):
+            with self.assertRaisesRegex(ollama.SemOllama, "ligado"):
                 sentido._embeddings(["a"], sentido.MODELO)
 
 
