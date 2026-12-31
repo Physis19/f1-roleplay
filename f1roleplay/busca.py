@@ -1,0 +1,66 @@
+"""Busca nos textos guardados, por palavras.
+
+A ordem vem do BM25: vale mais a palavra rara entre os chunks e a que se repete em um chunk
+curto. Só encontra a palavra exata, sem contar acentos e maiúsculas: "discordou" não acha "discordo".
+"""
+
+import re
+import sqlite3
+
+from . import chunks
+from .prompts import FORMATOS
+
+LIMITE = 10
+# Marcam as palavras encontradas. Não aparecem em textos colados.
+ABRE, FECHA = "\x02", "\x03"
+
+# Aparecem em quase toda pergunta e não dizem do que ela trata.
+VAZIAS = set("""a o as os um uma uns umas e ou de do da dos das em no na nos nas ao aos à às por pelo pela pelos pelas
+para pra pro com sem que qual quais quem quando quanto quantos quantas onde como porque porquê se foi é era
+ser está estava são eu ele ela eles elas você meu minha seu sua dele dela me te isso esse essa este esta já mais
+sobre""".split())
+
+
+def _palavras(pergunta):
+    todas = list(dict.fromkeys(re.findall(r"\w+", pergunta.lower())))
+    return [p for p in todas if p not in VAZIAS] or todas
+
+
+def por_palavras(lista, pergunta, limite=LIMITE):
+    """Os chunks de `lista` com alguma palavra da pergunta, do melhor para o pior.
+
+    Cada um ganha "nota", que só serve para comparar resultados da mesma busca, e
+    "marcado", o texto com ABRE e FECHA em volta do que foi encontrado.
+    """
+    palavras = _palavras(pergunta)
+    if not palavras:
+        raise ValueError("Escreva o que você quer encontrar.")
+    indice = sqlite3.connect(":memory:")
+    try:
+        indice.execute("CREATE VIRTUAL TABLE chunks USING fts5(texto, tokenize='unicode61 remove_diacritics 2')")
+        indice.executemany("INSERT INTO chunks (rowid, texto) VALUES (?, ?)",
+                           ((i, c["texto"]) for i, c in enumerate(lista)))
+        achados = indice.execute(
+            "SELECT rowid, -rank, highlight(chunks, 0, ?, ?) FROM chunks WHERE chunks MATCH ? "
+            "ORDER BY rank, rowid LIMIT ?",
+            (ABRE, FECHA, " OR ".join(f'"{p}"' for p in palavras), limite)).fetchall()
+    finally:
+        indice.close()
+    return [{**lista[i], "nota": round(nota, 2), "marcado": marcado} for i, nota, marcado in achados]
+
+
+def na_carreira(banco, carreira, pergunta, formato=""):
+    """`carreira` None busca nas corridas avulsas, e `formato` vazio, em todos."""
+    if formato and formato not in FORMATOS:
+        raise ValueError("Formato desconhecido.")
+    return por_palavras([c for c in chunks.todos(banco) if c["carreira"] == carreira
+                         and formato in ("", c["formato"])], pergunta)
+
+
+def listar(banco, pergunta):
+    """Para testar no terminal, em todas as carreiras."""
+    achados = por_palavras(chunks.todos(banco), pergunta)
+    return "\n\n".join(
+        f"[{i}] nota {c['nota']:.2f}, corrida {c['corrida']}\n"
+        + c["marcado"].replace(ABRE, "[").replace(FECHA, "]")
+        for i, c in enumerate(achados, 1)) or "Nada encontrado."

@@ -172,6 +172,7 @@ segurança, feche o gravador e a página e copie esse arquivo.
 py -m f1roleplay listar      # sessões gravadas
 py -m f1roleplay ver 2       # classificação da sessão 2
 py -m f1roleplay resumo 16   # fatos da corrida 16
+py -m f1roleplay buscar "briga com Verstappen"   # busca por palavras nos textos guardados
 py -m f1roleplay chunks 16   # como os textos da corrida 16 são divididos para a busca
 ```
 

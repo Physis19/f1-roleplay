@@ -150,6 +150,16 @@ tbody tr:last-child > * { border-bottom: 0; }
 .textos .cabeca { margin: 0; }
 .guardado { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; margin-bottom: 14px; }
 
+.buscar { padding: 28px var(--margem) 60px; border-top: 1px solid var(--linha); display: grid; gap: 16px; }
+.buscar h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
+.buscar form { display: flex; flex-wrap: wrap; gap: 8px; max-width: 860px; }
+.buscar form input { flex: 1 1 280px; width: auto; }
+.buscar form select { width: auto; }
+.buscar li { padding: 18px 0; border-top: 1px solid var(--linha); max-width: 860px; }
+.buscar li h2 { margin-bottom: 8px; }
+.buscar li p { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.buscar li .link { min-height: 44px; }
+mark { background: var(--marcado); color: inherit; }
 .vazio { padding: 10vh var(--margem); display: grid; gap: 10px; max-width: 62ch; }
 .vazio h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
 .vazio p { color: var(--suave); }
