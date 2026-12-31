@@ -49,9 +49,10 @@ def _chave(texto):
 
 def _dos_chunks(banco, lista, modelo):
     """O embedding de cada chunk. Só calcula os que ainda não estão no banco."""
+    textos = [c.get("essencial", c["texto"]) for c in lista]
     prontos = {l["chunk"]: array("f", l["vetor"]) for l in banco.execute(
         "SELECT chunk, vetor FROM embeddings WHERE modelo=?", (modelo,))}
-    faltam = list({_chave(c["texto"]): c["texto"] for c in lista if _chave(c["texto"]) not in prontos}.items())
+    faltam = list({_chave(t): t for t in textos if _chave(t) not in prontos}.items())
     prefixo = PREFIXOS.get(modelo, ("", ""))[1]
     for i in range(0, len(faltam), POR_VEZ):
         parte = faltam[i:i + POR_VEZ]
@@ -61,7 +62,7 @@ def _dos_chunks(banco, lista, modelo):
             banco.executemany("INSERT OR REPLACE INTO embeddings (modelo, chunk, vetor) VALUES (?, ?, ?)",
                               [(modelo, chave, vetor.tobytes()) for chave, vetor in novos.items()])
         prontos.update(novos)
-    return [prontos[_chave(c["texto"])] for c in lista]
+    return [prontos[_chave(t)] for t in textos]
 
 
 def _semelhanca(a, b):

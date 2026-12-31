@@ -95,6 +95,14 @@ class TestDividir(unittest.TestCase):
             (chunks.RESUMO, "Ana foi direta nas respostas e não quis falar mal de ninguém."),
             (chunks.RESUMO, "Depois, saiu rindo.")])
 
+    def test_separa_a_reacao_do_essencial(self):
+        for texto, resposta, reacao in ((COMPLETA, "— Ele quebrou.", "encerra."), (CONVERSA, "Ana Prado: Ele quebrou", "coletiva.")):
+            _, (_, inteiro, essencial), *_ = chunks._dividir("entrevista", texto, "Ana Prado")
+            self.assertTrue(essencial.endswith(resposta), essencial)
+            self.assertTrue(inteiro.startswith(essencial) and inteiro.endswith(reacao), inteiro)
+        primeira, *_ = chunks._dividir("entrevista", COMPLETA, "")
+        self.assertIn("Ela ri.", primeira[2])  # antes da resposta, a cena fica
+
     def test_so_o_resumo_dispensa_a_cena_final(self):
         texto = "*O assessor encerra.*\n\n---\n\n### Resumo da entrevista\n\nAna foi direta."
         self.assertEqual(chunks.dividir("entrevista", texto), [(chunks.RESUMO, "Ana foi direta.")])

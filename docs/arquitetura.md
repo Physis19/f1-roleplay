@@ -73,6 +73,8 @@ vazio ou como `None`.
   colado, então mudar a divisão não exige converter nada.
 - A busca híbrida soma `1 / (60 + posição)` de cada busca (RRF). As notas não entram porque BM25 e cosseno
   têm escalas diferentes.
+- A reação dos jornalistas aparece no chunk, mas fica fora do embedding: ela já puxa o assunto seguinte. Tirá-la
+  melhorou a busca nas perguntas de teste; deixar só a resposta piorou.
 - Na página, corridas gravadas têm número positivo e as só importadas, negativo.
 - O banco usa o modo WAL, para a página abrir enquanto o gravador escreve.
 

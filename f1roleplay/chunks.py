@@ -14,6 +14,7 @@ from .ids import PISTAS, nome
 TAMANHO_MAXIMO = 1600
 
 RESUMO = "Resumo da entrevista"
+_REACAO = "\x01"  # separa a resposta da cena que vem depois dela
 # Conversa exportada: "Response:" é a LLM, no papel dos jornalistas, e "User prompt:", o jogador.
 _FALA = re.compile(r"(Response|User prompt):")
 _ESPERA = re.compile(r"\(Aguardando sua [^)]*\)")
@@ -78,7 +79,7 @@ def _conversa(texto, piloto):
         achado = _JORNALISTA.search(fala)
         cena, pergunta = (fala[:achado.start()], fala[achado.start():]) if achado else (fala, "")
         if cena and trocas:
-            trocas[-1].append(cena)
+            trocas[-1] += [_REACAO, cena]
         if pergunta:
             trocas.append([pergunta] if trocas or not cena else [cena, pergunta])
     return ([("Entrevista", "\n".join(t)) for t in trocas]
@@ -97,6 +98,13 @@ def _entrevista(texto, piloto):
             trocas.append([])
         trocas[-1].append(bloco)
         em_pergunta, perguntou = negrito, perguntou or negrito
+    for troca in trocas:
+        # A cena vem em itálico. A que está antes da resposta fica: só sai o que fecha a troca.
+        fim = len(troca)
+        while fim > 1 and re.fullmatch(r"\*[^*].*\*", troca[fim - 1], re.S):
+            fim -= 1
+        if fim < len(troca):
+            troca.insert(fim, _REACAO)
     # Sem nenhuma pergunta, o que vem antes do resumo é só a cena final.
     if resumo and not perguntou:
         trocas = []
@@ -122,11 +130,19 @@ def _redes(texto, _piloto):
 _DIVISOES = {"materia": _materia, "entrevista": _entrevista, "redes": _redes}
 
 
+def _dividir(formato, texto, piloto):
+    """(parte, chunk, essencial) de cada chunk."""
+    for parte, bruto in _DIVISOES[formato](texto.replace("\r\n", "\n"), piloto):
+        essencial, _, reacao = _limpar(bruto).partition(f"\n{_REACAO}\n")
+        inteiro = f"{essencial}\n{reacao}" if reacao else essencial
+        pedacos = [p for p in _caber(inteiro) if p]
+        for pedaco in pedacos:
+            yield parte, pedaco, essencial if len(pedacos) == 1 else pedaco
+
+
 def dividir(formato, texto, piloto=""):
     """[(parte, chunk)], em ordem. `piloto` é o nome de quem responde na entrevista."""
-    texto = texto.replace("\r\n", "\n")
-    return [(parte, pedaco) for parte, bruto in _DIVISOES[formato](texto, piloto)
-            for pedaco in _caber(_limpar(bruto)) if pedaco]
+    return [(parte, chunk) for parte, chunk, _ in _dividir(formato, texto, piloto)]
 
 
 def _corrida(banco, uid):
@@ -152,6 +168,8 @@ def todos(banco):
     """Os chunks de todos os textos guardados, com a corrida e a parte de onde vieram.
 
     "texto" começa pelo contexto, porque sozinho o chunk não diz de que corrida fala.
+    "essencial" é o mesmo sem a reação à resposta, que já puxa o assunto seguinte e atrapalha
+    a busca por sentido.
     """
     contextos, saida = {}, []
     for t in banco.execute("SELECT id, uid, formato, texto FROM textos ORDER BY id"):
@@ -159,8 +177,9 @@ def todos(banco):
             contextos[t["uid"]] = _contexto(banco, t["uid"])
         contexto = contextos[t["uid"]]
         saida += [{**contexto, "texto_id": t["id"], "formato": t["formato"], "parte": parte,
-                   "texto": f"{contexto['onde']} | {parte}\n\n{chunk}"}
-                  for parte, chunk in dividir(t["formato"], t["texto"], contexto["piloto"])]
+                   "texto": f"{contexto['onde']} | {parte}\n\n{chunk}",
+                   "essencial": f"{contexto['onde']} | {parte}\n\n{essencial}"}
+                  for parte, chunk, essencial in _dividir(t["formato"], t["texto"], contexto["piloto"])]
     return saida
 
 
