@@ -54,11 +54,14 @@ def _campeonato(importadas, de_onde):
             for piloto, pontos in save.tabela(importadas)]
 
 
-def montar(banco, carreira):
-    """Temporadas da carreira, da primeira à mais recente. Corridas refeitas ficam de fora."""
+def montar(banco, carreira, lista=None):
+    """Temporadas da carreira, da primeira à mais recente. Corridas refeitas ficam de fora.
+
+    `lista` limita a algumas corridas de corridas.da_carreira, e o campeonato só conta essas.
+    """
     de_onde = importacao.origem(banco, carreira)
     grupos = {}
-    for corrida in cs.da_carreira(banco, carreira):
+    for corrida in cs.da_carreira(banco, carreira) if lista is None else lista:
         if not corrida["refeita"]:
             grupos.setdefault(corrida["temporada"], []).append((corrida, cs.fatos(banco, corrida)))
     temporadas = []

@@ -18,7 +18,7 @@ from . import ferramentas
 ATUAL = "2026-07-28"
 # A 2025-03-26 fica de fora: só ela exige aceitar vários pedidos na mesma linha.
 COM_APRESENTACAO = ("2025-11-25", "2025-06-18", "2024-11-05")
-SERVIDOR = {"name": "f1-roleplay", "version": "1.0.0"}
+SERVIDOR = {"name": "f1-roleplay", "version": "1.1.0"}
 CAPACIDADES = {"tools": {}}
 CACHE = {"ttlMs": 300_000, "cacheScope": "private"}  # por quanto tempo o cliente pode guardar a lista
 _META = "io.modelcontextprotocol/"

@@ -3,17 +3,26 @@
 A LLM decide o que chamar pelas descrições: elas também são parte do prompt.
 """
 
-from . import busca, corridas, painel, resumo
-from .prompts import FORMATOS
+from . import busca, corridas, escrita, painel, resumo
+from .prompts import FORMATOS, IDIOMAS, TONS
 
-INSTRUCOES = """Consulta a carreira de um piloto em um universo fictício, jogado no F1 25. Nas perguntas, "eu" é esse \
-piloto.
+INSTRUCOES = """Dá acesso à carreira de um piloto em um universo fictício, jogado no F1 25. Quando o usuário diz "eu", \
+é esse piloto.
+
+Sempre:
 - Use só o que as ferramentas devolvem. Não use o que você sabe sobre a Fórmula 1 real: aqui os resultados são outros.
 - Há fatos e textos. Os fatos vêm do jogo. Os textos são matérias, entrevistas e posts escritos no universo: \
-contam a versão de personagens, que podem errar ou exagerar. Se discordarem, valem os fatos. Ao usar um texto, diga \
-de quem é a versão.
+contam a versão de personagens, que podem errar ou exagerar. Se discordarem, valem os fatos.
+
+Para responder a uma pergunta:
+- Ao usar um texto, diga de quem é a versão.
 - Uma pergunta pode precisar de mais de uma ferramenta. Nem tudo o que houve na pista virou texto.
-- Se nenhuma ferramenta traz a resposta, diga que não sabe. Não deduza nem invente."""
+- Se nenhuma ferramenta traz a resposta, diga que não sabe. Não deduza nem invente.
+
+Para escrever uma matéria, entrevista ou posts sobre uma corrida:
+- Comece por preparar_texto e siga a tarefa e as regras que ela devolve.
+- Aqui você cria: falas, opiniões, emoções e bastidores podem ser inventados. Resultados e acontecimentos da pista, \
+não."""
 
 
 class Recusa(ValueError):
@@ -43,23 +52,34 @@ def _temporada(titulo, t):
     return "\n".join(linhas)
 
 
-def listar_corridas(banco, carreira, temporada=None):
+def _validas(banco, carreira, antes_da_corrida=None):
+    """As corridas que fazem parte da história, na ordem dela. Os números não servem para ordenar."""
+    validas = [c for c in corridas.da_carreira(banco, carreira) if not c["refeita"]]
+    if antes_da_corrida is None:
+        return validas
+    return validas[:validas.index(_achar(validas, antes_da_corrida))]
+
+
+def _achar(validas, numero):
+    corrida = next((c for c in validas if c["numero"] == numero), None)
+    if not corrida:
+        raise Recusa(f"Não há a corrida {numero} nesta carreira. Veja os números em listar_corridas.")
+    return corrida
+
+
+def listar_corridas(banco, carreira, temporada=None, antes_da_corrida=None):
     partes, numeros = [], []
-    for i, t in enumerate(painel.montar(banco, carreira)["temporadas"], 1):
+    for i, t in enumerate(painel.montar(banco, carreira, _validas(banco, carreira, antes_da_corrida))["temporadas"], 1):
         # Sem o save, não dá para saber o número da temporada: vale a ordem em que foi gravada.
         numero = t["numero"] or i
         numeros.append(numero)
         if temporada in (None, numero):
             partes.append(_temporada(f"Temporada {numero}" if t["numero"] else f"{i}ª temporada gravada", t))
     if not numeros:
-        return "A carreira ainda não tem corridas."
+        return "A carreira ainda não tem corridas." if antes_da_corrida is None else "Não há corridas antes dessa."
     if not partes:
         raise Recusa(f"Não há a temporada {temporada}. As que existem: {', '.join(map(str, numeros))}.")
     return "\n\n".join(partes)
-
-
-def _validas(banco, carreira):
-    return [c for c in corridas.da_carreira(banco, carreira) if not c["refeita"]]
 
 
 def _titulo(corrida, fatos):
@@ -79,10 +99,10 @@ def _secoes(fatos):
     return texto
 
 
-def ver_corrida(banco, carreira, numero):
-    corrida = next((c for c in _validas(banco, carreira) if c["numero"] == numero), None)
-    if not corrida:
-        raise Recusa(f"Não há a corrida {numero} nesta carreira. Veja os números em listar_corridas.")
+def ver_corrida(banco, carreira, numero, antes_da_corrida=None):
+    corrida = _achar(_validas(banco, carreira), numero)
+    if numero not in {c["numero"] for c in _validas(banco, carreira, antes_da_corrida)}:
+        raise Recusa(f"A corrida {numero} não veio antes da {antes_da_corrida}: o texto não pode usar o que houve nela.")
     fatos = corridas.fatos(banco, corrida)
     linhas = [f"## {_titulo(corrida, fatos)}", f"Piloto: {fatos['piloto']}. Equipe: {fatos['equipe']}."]
     if not fatos["gravada"]:
@@ -97,8 +117,8 @@ def _mesmo_piloto(a, b):
     return bool(a and b) and (a <= b or b <= a)
 
 
-def disputas_com(banco, carreira, piloto):
-    todas = [(c, corridas.fatos(banco, c)) for c in _validas(banco, carreira)]
+def disputas_com(banco, carreira, piloto, antes_da_corrida=None):
+    todas = [(c, corridas.fatos(banco, c)) for c in _validas(banco, carreira, antes_da_corrida)]
     gravadas = [(c, f) for c, f in todas if f["gravada"]]
     partes, rivais = [], set()
     for corrida, fatos in gravadas:
@@ -122,13 +142,13 @@ def disputas_com(banco, carreira, piloto):
     return "\n\n".join([f"Houve em {len(partes)}. {alcance} \"Passou\" e \"foi passado\" se referem a {eu}.", *partes])
 
 
-def buscar_nos_textos(banco, carreira, pergunta, formato=""):
+def buscar_nos_textos(banco, carreira, pergunta, formato="", antes_da_corrida=None):
+    numeros = {c["numero"] for c in _validas(banco, carreira, antes_da_corrida)}
     try:
-        achado = busca.na_carreira(banco, carreira, pergunta, formato)
+        achado = busca.na_carreira(banco, carreira, pergunta, formato, numeros)
     except ValueError as erro:
         raise Recusa(str(erro)) from None
-    refeitas = {c["numero"] for c in corridas.da_carreira(banco, carreira) if c["refeita"]}
-    trechos = [c for c in achado["trechos"] if c["corrida"] not in refeitas]
+    trechos = achado["trechos"]
     if not trechos:
         return "Nenhum trecho encontrado. Tente outras palavras ou veja os fatos com ver_corrida."
     aviso = "São os trechos mais parecidos com a pergunta, e podem não responder a ela. Contam versões de personagens."
@@ -138,6 +158,23 @@ def buscar_nos_textos(banco, carreira, pergunta, formato=""):
                                  for i, c in enumerate(trechos, 1))])
 
 
+def preparar_texto(banco, carreira, numero, **opcoes):
+    corrida = _achar(_validas(banco, carreira), numero)
+    notas = escrita.notas(banco, corrida)
+    # Sem lembretes no texto: o usuário copia a mensagem inteira.
+    avisos = ["(Você não guarda o texto, e não precisa falar disso: é o usuário que vai colar na página o que quiser "
+              "guardar. Por isso, a mensagem com o texto pronto só pode ter o texto.)"]
+    if not notas.strip():
+        avisos.insert(0, "(O jogador ainda não escreveu notas desta corrida. Antes de começar, diga isso a ele e "
+                         "pergunte se quer seguir sem elas.)")
+    return "\n".join(avisos) + "\n\n" + escrita.montar(banco, numero, opcoes, notas, com_ferramentas=True)["prompt"]
+
+
+_ANTES = {"antes_da_corrida": {
+    "type": "integer",
+    "description": "Número de uma corrida: só vale o que veio antes dela. Use ao escrever um texto sobre essa corrida, "
+                   "para ele não contar o futuro. Para responder a perguntas, não mande."}}
+
 # nome -> (função, título, descrição, parâmetros, quais são obrigatórios)
 TODAS = {
     "listar_corridas": (
@@ -146,7 +183,8 @@ TODAS = {
         "classificação do campeonato. Use para perguntas sobre resultados: última corrida, vitórias, pódios, melhor "
         "ou pior corrida. Para a melhor corrida, compare chegada, posições ganhas e pontos, e diga o critério usado. "
         "São fatos do jogo. \"[só o resultado]\" marca corridas sem telemetria: o que houve na pista não foi gravado.",
-        {"temporada": {"type": "integer", "description": "Número da temporada, a partir de 1. Sem ele, vêm todas."}},
+        {"temporada": {"type": "integer", "description": "Número da temporada, a partir de 1. Sem ele, vêm todas."},
+         **_ANTES},
         []),
     "ver_corrida": (
         ver_corrida, "Fatos de uma corrida",
@@ -154,14 +192,15 @@ TODAS = {
         "piloto, toques com o dano em cada carro, punições, companheiro de equipe e clima. Use quando a pergunta é sobre uma corrida. "
         "São fatos do jogo e valem mais que os textos. O número vem de listar_corridas; uma pista se repete a cada "
         "temporada, então, sem a temporada na pergunta, prefira a mais nova e diga qual usou.",
-        {"numero": {"type": "integer", "description": "O número da corrida em listar_corridas. Pode ser negativo."}},
+        {"numero": {"type": "integer", "description": "O número da corrida em listar_corridas. Pode ser negativo."},
+         **_ANTES},
         ["numero"]),
     "disputas_com": (
         disputas_com, "Disputas com um piloto",
         "Reúne todas as disputas por posição, ultrapassagens e toques com um piloto, em toda a carreira. Use para "
         "brigas e rivalidades com alguém. São fatos do jogo. Para saber o que foi dito sobre elas, use também "
         "buscar_nos_textos.",
-        {"piloto": {"type": "string", "description": "Sobrenome do outro piloto, como Leclerc."}},
+        {"piloto": {"type": "string", "description": "Sobrenome do outro piloto, como Leclerc."}, **_ANTES},
         ["piloto"]),
     "buscar_nos_textos": (
         buscar_nos_textos, "Busca nos textos",
@@ -170,8 +209,24 @@ TODAS = {
         "outras ferramentas. Sempre traz os trechos mais parecidos, mesmo que nenhum responda: se for o caso, diga que "
         "não sabe.",
         {"pergunta": {"type": "string", "description": "O assunto, com as palavras que devem aparecer no texto."},
-         "formato": {"type": "string", "enum": sorted(FORMATOS), "description": "Sem ele, busca em todos."}},
+         "formato": {"type": "string", "enum": sorted(FORMATOS), "description": "Sem ele, busca em todos."},
+         **_ANTES},
         ["pergunta"]),
+    "preparar_texto": (
+        preparar_texto, "Preparar um texto",
+        "Entrega tudo o que é preciso para escrever uma matéria, uma entrevista ou posts sobre uma corrida: a tarefa, o "
+        "perfil do piloto, as notas do jogador, os fatos, a memória da carreira e as regras. Use sempre que o usuário "
+        "pedir um desses textos, antes de escrever, e siga o que ela devolve. Não serve para responder a perguntas. Os "
+        "fatos da corrida já vêm: não precisa de ver_corrida para ela. Só mande as opções que o usuário pediu.",
+        {"numero": {"type": "integer", "description": "O número da corrida em listar_corridas. Pode ser negativo."},
+         "formato": {"type": "string", "enum": sorted(FORMATOS), "description": "\"redes\" são posts e comentários."},
+         "entrevista": {"type": "string", "enum": ["perguntas", "completa"],
+                        "description": "Só para entrevista. \"perguntas\", o padrão: você pergunta e o usuário responde "
+                                       "como o piloto. \"completa\": você escreve também as respostas."},
+         "tom": {"type": "string", "enum": list(TONS), "description": "Só para matéria. O padrão é neutro."},
+         "veiculo": {"type": "string", "description": "Só para matéria: o nome do veículo. Sem ele, invente um."},
+         "idioma": {"type": "string", "enum": list(IDIOMAS), "description": "O padrão é pt."}},
+        ["numero", "formato"]),
 }
 
 
@@ -202,6 +257,8 @@ def _conferir(argumentos, parametros, obrigatorios):
                 raise Recusa(f"{nome} precisa ser um número inteiro.")
         elif not isinstance(valor, str) or not valor.strip():
             raise Recusa(f"{nome} precisa ser um texto.")
+        elif valor not in parametros[nome].get("enum", [valor]):
+            raise Recusa(f"{nome} precisa ser um destes: {', '.join(parametros[nome]['enum'])}.")
         prontos[nome] = valor
     faltam = [nome for nome in obrigatorios if nome not in prontos]
     if faltam:
