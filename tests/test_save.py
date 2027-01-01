@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from f1roleplay import banco, carreiras, corridas, importacao, memoria, pagina, painel, resumo, save, simulador
+from f1roleplay import (banco, carreiras, corridas, ferramentas, importacao, memoria, pagina, painel, resumo, save,
+                        simulador)
 from f1roleplay import pacotes as p
 from f1roleplay.gravador import Gravador
 from tests import fabrica_de_save as fabrica
@@ -357,6 +358,9 @@ class TestJuntarComGravacoes(ComSave):
         carreira = self.importar()["id"]
         self.assertEqual(self.lista(carreira), [(velha, 0, True), (valeu, 0, False)])
         self.assertEqual(memoria.montar(self.banco, valeu, carreira)["secoes"], [])
+        para_a_llm = ferramentas.chamar(self.banco, carreira, "listar_corridas", {})
+        self.assertIn(f"Corrida {valeu}:", para_a_llm)
+        self.assertNotIn(f"Corrida {velha}:", para_a_llm)
 
     def test_nao_solta_temporada_que_o_save_confirma(self):
         _, no_save = self.gravar(3, 5)

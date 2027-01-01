@@ -37,6 +37,19 @@ def listar(banco):
             for c in banco.execute("SELECT * FROM carreiras ORDER BY id DESC")]
 
 
+def escolher(banco, carreira=None):
+    """Id da carreira pedida ou, sem nenhuma, da mais nova que não está arquivada."""
+    todas = listar(banco)
+    if carreira is None:
+        escolhidas = [c["id"] for c in todas if not c["arquivada"]]
+    else:
+        escolhidas = [c["id"] for c in todas if c["id"] == carreira]
+    if not escolhidas:
+        existem = ", ".join(f"{c['id']} ({c['nome']})" for c in todas) or "nenhuma"
+        raise NaoExiste(f"Não encontrei a carreira. As que existem: {existem}.")
+    return escolhidas[0]
+
+
 def ver(banco, carreira):
     c = _buscar(banco, carreira)
     return {"id": c["id"], "nome": c["nome"], "arquivada": bool(c["arquivada"]),

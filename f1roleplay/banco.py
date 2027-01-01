@@ -170,3 +170,16 @@ def abrir(caminho=CAMINHO_PADRAO):
     conexao.execute("PRAGMA synchronous = NORMAL")
     conexao.executescript(ESQUEMA)
     return conexao
+
+
+def abrir_para_leitura(caminho=CAMINHO_PADRAO):
+    """Conexão que o próprio SQLite impede de escrever. Não cria nem atualiza o banco."""
+    conexao = sqlite3.connect(f"{Path(caminho).resolve().as_uri()}?mode=ro", timeout=10, uri=True)
+    conexao.row_factory = sqlite3.Row
+    # A busca por sentido grava o que calcula. A tabela temporária tem o mesmo nome, fica no lugar da outra e some
+    # com a conexão.
+    conexao.executescript("""
+        CREATE TEMP TABLE embeddings (modelo TEXT, chunk TEXT, vetor BLOB, PRIMARY KEY (modelo, chunk));
+        INSERT INTO temp.embeddings SELECT modelo, chunk, vetor FROM main.embeddings;
+    """)
+    return conexao
