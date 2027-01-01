@@ -73,9 +73,9 @@ def _secoes(fatos):
     texto = "\n".join(f"{titulo}:\n" + "\n".join(f"- {frase}" for frase in frases)
                       for titulo, frases in resumo.secoes(fatos, True))
     if fatos["incidentes"]:
-        # Sem isso, a LLM usava o "sem dano" para desmentir um texto que falava do carro do rival.
-        texto += (f"\n(Os danos, e o \"sem dano\", são só do carro de {fatos['piloto']}. Esta ferramenta não mostra os "
-                  "dos outros carros: eles podem ter tido.)")
+        # Sem isso, a LLM pode usar o que não aparece aqui para desmentir um texto.
+        texto += (f"\n(Cada \"Carro de\" vale só para aquele carro. Dos outros pilotos, só aparece o dano logo depois de "
+                  f"um toque com {fatos['piloto']}: eles podem ter tido outros.)")
     return texto
 
 
@@ -151,7 +151,7 @@ TODAS = {
     "ver_corrida": (
         ver_corrida, "Fatos de uma corrida",
         "Mostra o que o jogo gravou de uma corrida: fim de semana, resultado, volta a volta, disputas na pista com cada "
-        "piloto, toques e danos, punições, companheiro de equipe e clima. Use quando a pergunta é sobre uma corrida. "
+        "piloto, toques com o dano em cada carro, punições, companheiro de equipe e clima. Use quando a pergunta é sobre uma corrida. "
         "São fatos do jogo e valem mais que os textos. O número vem de listar_corridas; uma pista se repete a cada "
         "temporada, então, sem a temporada na pergunta, prefira a mais nova e diga qual usou.",
         {"numero": {"type": "integer", "description": "O número da corrida em listar_corridas. Pode ser negativo."}},

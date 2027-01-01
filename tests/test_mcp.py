@@ -175,7 +175,8 @@ class TestConsultas(ComTextos):
         self.assertEqual(texto.count("Toque com"), 1)
         self.assertEqual(texto.count("Passou "), 0)
         # Só a segunda corrida teve toque.
-        self.assertEqual(texto.count("são só do carro de"), 1)
+        self.assertEqual(texto.count("vale só para aquele carro"), 1)
+        self.assertIn(f"Toque com {rival}. Nenhum dos carros teve dano nesse toque", texto)
 
     def test_nome_do_piloto(self):
         for pedido_, igual in (("Max Verstappen", True), ("VERSTAPPEN", True), ("Hülkenberg", False), ("", False)):
