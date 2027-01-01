@@ -9,7 +9,7 @@ EU = simulador.JOGADOR
 COMPANHEIRO = 18
 
 
-class TestMemoria(unittest.TestCase):
+class ComCarreira(unittest.TestCase):
     def setUp(self):
         pasta = tempfile.TemporaryDirectory()
         self.addCleanup(pasta.cleanup)
@@ -49,6 +49,8 @@ class TestMemoria(unittest.TestCase):
     def prompt(self, numero, **opcoes):
         return pagina.gerar_prompt(self.banco, {"formato": "materia", **opcoes}, numero)["prompt"]
 
+
+class TestMemoria(ComCarreira):
     def test_primeira_corrida_nao_tem_memoria(self):
         numero = self.correr(11, 3)
         self.assertEqual(self.secoes(numero, self.carreira(1)), {})

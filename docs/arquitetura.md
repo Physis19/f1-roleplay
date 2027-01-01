@@ -38,6 +38,13 @@ Três decisões explicam o resto:
 | `memoria.py` | O que aconteceu na carreira antes de uma corrida. |
 | `painel.py` | A carreira inteira em números, para a tela "Carreira". |
 | `textos.py` | Guarda os textos que a LLM escreveu. |
+| `chunks.py` | Divide os textos guardados em chunks, para a busca. |
+| `busca.py` | Busca nos chunks. Por palavras, usa o FTS5 do SQLite, com o índice montado na memória a cada busca. |
+| `sentido.py` | Busca por sentido, com embeddings feitos por um modelo local no Ollama. Opcional. |
+| `respostas.py` | Responde perguntas com os trechos da busca e um modelo local no Ollama. Opcional. |
+| `ollama.py` | Conversa com o Ollama e explica quando ele falta. |
+| `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
+| `lembrancas.py` | Trechos de corridas anteriores que o jogador escolhe levar para o prompt. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
 | `pagina.py` | Servidor local e API. |
 | `estatico/` | A página compilada. Não edite: ela sai de `pagina/`. |
@@ -56,6 +63,7 @@ vazio ou como `None`.
 | `eventos`, `posicoes`, `danos`, `condicoes` | O que muda durante a sessão, com o tempo em que mudou. |
 | `notas` | Texto do jogador por corrida. |
 | `textos` | O que a LLM escreveu sobre a corrida, com o prompt que gerou cada texto. |
+| `embeddings` | Cache dos chunks em números, por modelo. Pode ser apagado. |
 | `carreiras`, `perfis`, `temporadas` | Carreiras e a quem pertence cada temporada. |
 | `importacoes`, `importadas` | Carreiras e corridas vindas do save. |
 
@@ -64,6 +72,18 @@ vazio ou como `None`.
   `save:<id>`. Importar de novo não muda o `id`, e por isso as notas sobrevivem.
 - O prompt de um texto é o que foi copiado na página, não o que está na tela ao colar a resposta. Fica
   vazio quando não se sabe qual foi. Ele é guardado porque as regras e o banco mudam.
+- Os chunks não ficam no banco. `chunks.py` os refaz a partir do texto guardado, que continua como foi
+  colado, então mudar a divisão não exige converter nada.
+- A busca híbrida soma `1 / (60 + posição)` de cada busca (RRF). As notas não entram porque BM25 e cosseno
+  têm escalas diferentes.
+- A reação dos jornalistas aparece no chunk, mas fica fora do embedding: ela já puxa o assunto seguinte. Tirá-la
+  melhorou a busca nas perguntas de teste; deixar só a resposta piorou.
+- As respostas usam só os 3 primeiros trechos da busca híbrida: com 5, o acerto foi o mesmo nas perguntas de
+  teste, e a resposta demorou mais.
+- Se a pergunta cita uma pista ou "a última corrida", `respostas.py` procura só nela e manda os
+  fatos gravados, todas as entrevistas e os 4 melhores trechos do resto. Os textos não contam tudo o que o jogo
+  gravou, e escolher também entre as entrevistas mudava a resposta conforme o jeito de perguntar. Fatos e
+  entrevistas vão sempre na mesma ordem, para o Ollama reaproveitar a leitura na pergunta seguinte.
 - Na página, corridas gravadas têm número positivo e as só importadas, negativo.
 - O banco usa o modo WAL, para a página abrir enquanto o gravador escreve.
 

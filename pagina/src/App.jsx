@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import Apagar from "./Apagar.jsx";
+import Buscar from "./Buscar.jsx";
 import Carreira from "./Carreira.jsx";
 import Corrida from "./Corrida.jsx";
 import Lista from "./Lista.jsx";
@@ -11,7 +12,8 @@ import { useNotas } from "./useNotas.js";
 
 export const AVULSAS = "avulsas";
 const visaoDa = (corrida) => (corrida.carreira === null ? AVULSAS : String(corrida.carreira));
-const telaDoEndereco = () => (location.hash === "#carreira" ? "carreira" : "corridas");
+const TELAS = [["corridas", "Corridas"], ["carreira", "Carreira"], ["buscar", "Buscar"]];
+const telaDoEndereco = () => TELAS.find(([id]) => location.hash === "#" + id)?.[0] || "corridas";
 
 export default function App() {
   const [corridas, setCorridas] = useState(null);
@@ -90,7 +92,7 @@ export default function App() {
   }
 
   function irPara(nova) {
-    location.hash = nova === "carreira" ? "carreira" : "";
+    location.hash = nova === "corridas" ? "" : nova;
     setTela(nova);
   }
 
@@ -114,8 +116,8 @@ export default function App() {
       <header className="topo">
         <div className="marca">F1 Roleplay</div>
         <nav aria-label="Principal">
-          {[["corridas", "Corridas"], ["carreira", "Carreira"]].map(([id, nome]) => (
-            <a key={id} href={id === "carreira" ? "#carreira" : "#"} aria-current={tela === id ? "page" : undefined}>
+          {TELAS.map(([id, nome]) => (
+            <a key={id} href={id === "corridas" ? "#" : "#" + id} aria-current={tela === id ? "page" : undefined}>
               {nome}</a>))}
         </nav>
         <div className="acoes">
@@ -138,6 +140,8 @@ export default function App() {
       {corridas && (tela === "carreira"
         ? <Carreira key={visao} avulsas={visao === AVULSAS} temporadas={temporadas}
             aoAbrir={(id) => { irPara("corridas"); abrir(id).catch(avisar); }} />
+        : tela === "buscar" ? <Buscar key={visao} carreira={visao === AVULSAS ? null : Number(visao)}
+            aoAbrir={(id) => { setAba("escrever"); irPara("corridas"); abrir(id).catch(avisar); }} />
         : (
           <div className="corridas">
             <Lista key={visao} corridas={daVisao} aberta={corrida?.id} temporadas={temporadas}

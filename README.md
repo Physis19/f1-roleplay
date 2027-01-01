@@ -110,6 +110,10 @@ Escolha a corrida, abra a aba "Escrever" e conte como ela foi: estratégia, clim
 são salvas sozinhas e valem ainda mais em uma corrida só importada, em que o programa conhece
 apenas o resultado.
 
+Quando houver textos guardados de corridas anteriores, "O que já foi dito" traz falas antigas para o prompt.
+Clique em um piloto citado nas notas ou busque um assunto, e escolha até 5 trechos. Assim, um jornalista pode
+cobrar algo que o piloto disse antes.
+
 Depois escolha o formato e as opções, copie o prompt e cole na LLM. Se gostar do resultado, cole a resposta
 em "Texto que a LLM escreveu": ela fica guardada na corrida, junto com o prompt que a gerou.
 
@@ -161,6 +165,33 @@ use `py -m f1roleplay pagina --save ARQUIVO`.
 ele está certo, uma atualização do jogo deve ter mudado o save. O que já foi importado continua valendo, e
 o gravador não depende do save.
 
+## Buscar nos textos
+
+A tela "Buscar" procura nos textos guardados da carreira. Sem instalar nada, ela só acha palavras iguais. Com o
+[Ollama](https://ollama.com) ligado e este modelo de cerca de 1 GB, acha também o que foi dito de outro jeito:
+
+```
+ollama pull nomic-embed-text-v2-moe
+```
+
+O modelo roda no seu computador, e os textos não saem dele. A primeira busca com ele demora mais, porque
+prepara todos os textos.
+
+Depois de buscar, **Responder à pergunta** entrega os textos a outro modelo, que escreve a resposta. Ele também
+roda no seu computador, precisa de cerca de 5 GB de memória livre e de mais um download, de 2,5 GB:
+
+```
+ollama pull qwen3:4b-instruct
+```
+
+Se a pergunta cita uma pista ou "a última corrida", ele lê os fatos gravados, as entrevistas e os
+melhores trechos dela. Sem placa de vídeo, a primeira pergunta sobre uma corrida pode levar um minuto.
+
+O modelo é pequeno e pode errar. Os trechos citados aparecem abaixo da resposta, para conferir, e os outros
+que ele leu ficam recolhidos.
+"Copiar pergunta e trechos" copia o que ele leu, para fazer a mesma pergunta a outra LLM.
+Perguntas de contar, como "quantas corridas eu venci?", não funcionam aqui: veja a tela "Carreira".
+
 ## Seus dados
 
 Gravações, notas, textos e perfis ficam em `dados/f1roleplay.db`, fora do git. Para fazer uma cópia de
@@ -172,6 +203,8 @@ segurança, feche o gravador e a página e copie esse arquivo.
 py -m f1roleplay listar      # sessões gravadas
 py -m f1roleplay ver 2       # classificação da sessão 2
 py -m f1roleplay resumo 16   # fatos da corrida 16
+py -m f1roleplay buscar "briga com Verstappen"   # busca nos textos guardados
+py -m f1roleplay chunks 16   # como os textos da corrida 16 são divididos para a busca
 ```
 
 ## Desenvolver

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { Secoes } from "./Corrida.jsx";
 import Dobra from "./Dobra.jsx";
+import Lembrancas, { trechosSalvos } from "./Lembrancas.jsx";
 import Textos, { lembrarCopiado } from "./Textos.jsx";
 import { chegada, FORMATOS, posicao } from "./texto.js";
 
@@ -31,6 +32,8 @@ function opcoesSalvas() {
 export default function Escrever({ corrida, notas, carreira, avisar, aoMudarTextos }) {
   const [opcoes, setOpcoes] = useState(opcoesSalvas);
   const [prompt, setPrompt] = useState("");
+  const [ditos, setDitos] = useState(null); // { tem_textos, pilotos, trechos }
+  const [trechos, setTrechos] = useState({ corrida: corrida.id, ids: trechosSalvos(corrida.id) });
   const [copia, setCopia] = useState("");
   const pedido = useRef(0); // para descartar respostas atrasadas
   const digitadas = useRef(notas.texto);
@@ -38,8 +41,13 @@ export default function Escrever({ corrida, notas, carreira, avisar, aoMudarText
 
   async function gerar() {
     const numero = ++pedido.current;
-    const { prompt: novo } = await api(`corridas/${corrida.id}/prompt`, { ...opcoes, notas: notas.texto });
-    if (numero === pedido.current) setPrompt(novo);
+    const ids = trechos.corrida === corrida.id ? trechos.ids : trechosSalvos(corrida.id);
+    const { prompt: novo, ...resto } = await api(`corridas/${corrida.id}/prompt`,
+      { ...opcoes, notas: notas.texto, trechos: ids });
+    if (numero === pedido.current) {
+      setPrompt(novo);
+      setDitos(resto);
+    }
     return novo;
   }
 
@@ -49,7 +57,7 @@ export default function Escrever({ corrida, notas, carreira, avisar, aoMudarText
     const espera = setTimeout(() => gerar().catch(avisar), digitadas.current === notas.texto ? 0 : 300);
     digitadas.current = notas.texto;
     return () => { clearTimeout(espera); pedido.current++; };
-  }, [corrida, carreira, opcoes, notas.texto]);
+  }, [corrida, carreira, opcoes, notas.texto, trechos]);
 
   function mudar(campo, valor) {
     const novas = { ...opcoes, [campo]: valor };
@@ -108,6 +116,8 @@ export default function Escrever({ corrida, notas, carreira, avisar, aoMudarText
           {escolha("idioma", "Idioma")}
           {carreira && escolha("memoria", "Memória da carreira")}
         </div>
+        {ditos?.tem_textos && <Lembrancas key={corrida.id} corrida={corrida.id} notas={notas.texto} ditos={ditos}
+          aoMudar={(ids) => setTrechos({ corrida: corrida.id, ids })} />}
       </section>
       <section aria-label="Prompt">
         <button className="principal grande" onClick={copiar}>Copiar prompt</button>

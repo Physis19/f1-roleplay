@@ -150,6 +150,27 @@ tbody tr:last-child > * { border-bottom: 0; }
 .textos .cabeca { margin: 0; }
 .guardado { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; margin-bottom: 14px; }
 
+.lembrancas { display: grid; gap: 14px; }
+.lembrancas form { display: flex; gap: 8px; }
+.lembrancas form input { flex: 1; min-width: 0; }
+.lembrancas .guardado { margin: 4px 0 10px; font-size: 15px; }
+.lembrancas article { border-left: 3px solid var(--linha); padding-left: 12px; }
+.lembrancas article.escolhido { border-color: var(--destaque); }
+.buscar { padding: 28px var(--margem) 60px; border-top: 1px solid var(--linha); display: grid; gap: 16px; }
+.buscar h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
+.buscar form { display: flex; flex-wrap: wrap; gap: 8px; max-width: 860px; }
+.buscar form input { flex: 1 1 280px; width: auto; }
+.buscar form select { width: auto; }
+.buscar li { padding: 18px 0; border-top: 1px solid var(--linha); max-width: 860px; }
+.buscar li h2 { margin-bottom: 8px; }
+.buscar li .link { min-height: 44px; }
+.responder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.buscar details { max-width: 860px; border-top: 1px solid var(--linha); }
+.buscar summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; color: var(--link); font-weight: 600; }
+.resposta { max-width: 860px; padding: 16px; border: 1px solid var(--linha); background: var(--painel); }
+.resposta p { font-size: 18px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; }
+.resposta .copiar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+mark { background: var(--marcado); color: inherit; }
 .vazio { padding: 10vh var(--margem); display: grid; gap: 10px; max-width: 62ch; }
 .vazio h1 { font-size: 30px; font-weight: 600; line-height: 1.15; }
 .vazio p { color: var(--suave); }

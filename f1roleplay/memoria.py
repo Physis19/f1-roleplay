@@ -139,9 +139,7 @@ def montar(banco, numero, carreira):
     "mais_recente": bool, "completa": bool}. "completa" quer dizer que nenhuma
     corrida ficou de fora, então os pontos somados são os do campeonato.
     """
-    todas = cs.da_carreira(banco, carreira)
-    uid = cs.buscar(banco, numero)["uid"]
-    indice = next(i for i, c in enumerate(todas) if c["uid"] == uid)
+    todas, indice = cs.na_carreira(banco, numero, carreira)
     escolhida = todas[indice]
     antes = [c for c in todas[:indice] if not c["refeita"]]
     completa = bool(antes) and all(c["importada"] for c in antes)

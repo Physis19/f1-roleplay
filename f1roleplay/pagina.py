@@ -8,7 +8,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import banco as bd
-from . import carreiras, consulta, corridas, importacao, memoria, pacotes, painel, prompts, resumo, textos
+from . import (busca, carreiras, consulta, corridas, importacao, lembrancas, memoria, pacotes, painel, prompts, respostas,
+               resumo, textos)
 from .ids import CARREIRAS, MODOS, PISTAS, nome
 from .save import SaveIlegivel
 
@@ -29,6 +30,13 @@ def _texto(corpo, campo):
     valor = corpo.get(campo, "")
     if not isinstance(valor, str):
         raise ValueError(f"\"{campo}\" precisa ser um texto.")
+    return valor
+
+
+def _lista_de_textos(corpo, campo):
+    valor = corpo.get(campo, [])
+    if not isinstance(valor, list) or not all(isinstance(v, str) for v in valor):
+        raise ValueError(f"\"{campo}\" precisa ser uma lista de textos.")
     return valor
 
 
@@ -127,16 +135,27 @@ def gerar_prompt(banco, corpo, numero):
     corrida = corridas.buscar(banco, numero)
     carreira = corridas.carreira(banco, corrida)
     perfil = carreiras.perfil(banco, carreira) if carreira else {}
-    historico, campeonato = None, []
+    historico, campeonato, ditos, trechos = None, [], [], []
     if carreira and _texto(corpo, "memoria") != "nao":
         campeonato = _campeonato(banco, corrida)
         historico = memoria.montar(banco, numero, carreira)
         # A trajetória é de hoje: numa corrida antiga, ela contaria o futuro.
         historico["trajetoria"] = perfil["trajetoria"] if historico["mais_recente"] else ""
-    return {"prompt": prompts.montar(
+        ditos = lembrancas.anteriores(banco, numero, carreira)
+        trechos = lembrancas.escolhidas(ditos, _lista_de_textos(corpo, "trechos"))
+    return {"tem_textos": bool(ditos), "pilotos": lembrancas.pilotos(ditos, _texto(corpo, "notas")),
+            "trechos": trechos, "prompt": prompts.montar(
         corridas.fatos(banco, corrida), _texto(corpo, "notas"), perfil,
         {campo: _texto(corpo, campo) for campo in ("formato", "idioma", "tom", "veiculo",
-                                                   "entrevista")}, historico, campeonato)}
+                                                   "entrevista")}, historico, campeonato, trechos)}
+
+
+def buscar_lembrancas(banco, corpo, numero):
+    carreira = corridas.carreira(banco, corridas.buscar(banco, numero))
+    if not carreira:
+        raise ValueError("Esta corrida não é de uma carreira.")
+    return lembrancas.buscar(banco, lembrancas.anteriores(banco, numero, carreira),
+                             *(_texto(corpo, campo) for campo in ("pergunta", "piloto", "notas")))
 
 
 def listar_save(banco, _corpo):
@@ -164,6 +183,14 @@ def _numero(corpo, campo):
                               or not 0 <= valor < 2 ** 32):
         raise ValueError(f"\"{campo}\" precisa ser um número.")
     return valor
+
+
+def buscar_nos_textos(banco, corpo):
+    return busca.na_carreira(banco, _numero(corpo, "carreira"), _texto(corpo, "pergunta"), _texto(corpo, "formato"))
+
+
+def responder(banco, corpo):
+    return respostas.responder(banco, _numero(corpo, "carreira"), _texto(corpo, "pergunta"), _texto(corpo, "formato"))
 
 
 def listar_carreiras(banco, _corpo):
@@ -223,8 +250,11 @@ ROTAS = [
     ("GET", r"/api/corridas/(-?\d{1,9})", ver_corrida),
     ("POST", r"/api/corridas/(-?\d{1,9})/notas", salvar_notas),
     ("POST", r"/api/corridas/(-?\d{1,9})/prompt", gerar_prompt),
+    ("POST", r"/api/corridas/(-?\d{1,9})/lembrancas", buscar_lembrancas),
     ("POST", r"/api/corridas/(-?\d{1,9})/textos", guardar_texto),
     ("POST", r"/api/corridas/(-?\d{1,9})/textos/(\d{1,9})/apagar", apagar_texto),
+    ("POST", r"/api/busca", buscar_nos_textos),
+    ("POST", r"/api/resposta", responder),
     ("GET", r"/api/save", listar_save),
     ("POST", r"/api/save", importar_save),
     ("POST", r"/api/save/atualizar", atualizar_do_save),
