@@ -144,6 +144,8 @@ def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato
         "Só descreva contato entre carros quando ele estiver em \"Incidentes\". Disputa ou troca de "
         "posição não é batida: não use expressões como \"trocou tinta\" para ela.",
     ]
+    if any(rival["tambem_tocou"] for i in fatos["incidentes"] for rival in i["danos_dos_rivais"]):
+        regras.append("Em dano com \"causa incerta\", não afirme qual dos toques o causou.")
     if fatos["sessao"] != "Sprint" and any(s["sessao"] == "Sprint" for s in fatos["fim_de_semana"]):
         regras.append("O resultado da sprint não define o grid da corrida principal. Não ligue um ao outro.")
     if not fatos["gravada"]:

@@ -99,6 +99,9 @@ O que a especificação não deixa claro e foi observado jogando:
   desse tempo é marcado como desfeito.
 - **Batida no muro não gera evento.** `COLL` só existe entre carros; no muro, aparece só a mudança
   nos danos.
+- **O jogo não diz o que causou um dano.** Ele chega separado do `COLL`, nas corridas conferidas quase sempre em até
+  1,4 s. Por isso `resumo.py` liga ao toque o que piorou no carro do rival em até 2 s. O que ele já tinha vira o "antes",
+  e se ele também tocou em outro carro logo antes do dano, a causa aparece como incerta.
 - **Sessões simuladas não enviam telemetria.** Só o save tem o resultado delas.
 - **Em fim de semana com sprint**, a sessão 15 é a sprint e a 16, a corrida. Nos outros, a 15 é a
   corrida.
@@ -219,8 +222,9 @@ pode consultar várias vezes.
   `embeddings` ganha uma cópia temporária, que some com a conexão.
 - **Uma carreira por servidor**, escolhida ao abrir, para a LLM não misturar duas.
 - **As descrições e os avisos são parte do prompt.** As respostas dizem o que falta: corridas sem telemetria, trechos que
-  podem não responder e danos que são só do carro do jogador. Sem o último, a LLM usava o "sem dano" para desmentir uma
-  matéria que falava, com razão, da asa quebrada do rival.
+  podem não responder e danos dos rivais que só aparecem depois de um toque com o jogador. O último nasceu de um erro: a
+  frase dizia só "sem dano", e a LLM a usou para desmentir uma matéria que falava, com razão, da asa quebrada do rival.
+  Hoje cada incidente diz o dano de cada carro, mas um rival ainda pode ter danos que não estão ali.
 
 ## Testes
 

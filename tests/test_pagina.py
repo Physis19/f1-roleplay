@@ -61,8 +61,9 @@ class TestPrompts(ComCorrida):
     def test_danos_vao_em_palavras(self):
         texto = self.montar()
         self.assertIn("asa dianteira direita (dano moderado)", texto)
-        self.assertIn("consertou asa dianteira direita", texto)
+        self.assertIn("Jogador consertou asa dianteira direita", texto)
         self.assertNotIn("%", texto)
+        self.assertNotIn("causa incerta", texto)
 
     def test_so_corrida_encurtada_pede_para_ignorar_a_duracao(self):
         self.assertIn("encurtada", self.montar())

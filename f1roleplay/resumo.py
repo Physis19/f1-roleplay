@@ -12,7 +12,7 @@ from .ids import (CARREIRAS, CLASSIFICATORIAS, CLASSIFICATORIAS_SPRINT, CLIMAS, 
 TERMINOU = 3
 DURACAO_COMPLETA = 7
 DISPUTA_S = 90      # trocas de posição com o mesmo rival dentro disso são uma disputa só
-MESMO_LANCE_S = 2   # toque e danos dentro disso são o mesmo incidente
+MESMO_LANCE_S = 2   # toque e danos dentro disso são o mesmo incidente; nas corridas conferidas, vêm em até 1,4 s
 DANO_MINIMO = 5     # em %; abaixo disso, sem toque, é desgaste ou zebra
 CLIMA_MINIMO_S = 5  # ao retomar uma corrida, o jogo oscila o clima por instantes
 
@@ -46,6 +46,9 @@ class _Corrida:
         self.eventos = [(l["tempo"], *p.ler_evento(l["dados"]))
                         for l in linhas_validas(banco, self.grupo, "eventos")]
         self.pits = self._intervalos_de_pit()
+        self.danos = {}  # carro -> linhas
+        for l in linhas_validas(banco, self.grupo, "danos"):
+            self.danos.setdefault(l["carro"], []).append(l)
 
     def piloto(self, carro):
         return self.participantes[carro].nome.title() if carro < p.MAX_CARROS else "?"
@@ -253,53 +256,81 @@ def _perdidas_no_pit(c):
     return sum(1 for t, _, passei, _ in _ultrapassagens(c) if not passei and c.no_pit(c.eu, t))
 
 
-def _mudancas_de_dano(c):
+def _mudancas_de_dano(c, carro):
     """(instante, {parte: (antes, depois)}) das partes que mudaram."""
     antes = dict.fromkeys(PARTES, 0)
-    for l in linhas_validas(c.banco, c.grupo, "danos"):
-        if l["carro"] != c.eu:
-            continue
+    for l in c.danos.get(carro, []):
         mudou = {parte: (antes[parte], l[parte]) for parte in PARTES if l[parte] != antes[parte]}
         antes = {parte: l[parte] for parte in PARTES}
         if mudou:
             yield l["tempo"], mudou
 
 
+def _pioras(c, carro):
+    """(instante, {parte: (antes, depois)}) das partes que pioraram."""
+    for t, mudou in _mudancas_de_dano(c, carro):
+        pioras = {parte: v for parte, v in mudou.items() if v[1] > v[0]}
+        if pioras:
+            yield t, pioras
+
+
+def _somar(danos, pioras):
+    """Junta as pioras aos danos, mantendo o valor de antes da primeira."""
+    for parte, (antes, depois) in pioras.items():
+        danos[parte] = (danos.get(parte, (antes,))[0], depois)
+
+
+def _com_nomes(danos):
+    return {PARTES[parte]: v for parte, v in danos.items()}
+
+
+def _dano_do_rival(c, carro, toques):
+    """O que piorou no carro do rival logo depois dos toques dele com o jogador neste incidente."""
+    outros_toques = [(t, e.outro_carro if e.carro == carro else e.carro) for t, codigo, e in c.eventos
+                     if codigo == "COLL" and carro in (e.carro, e.outro_carro)
+                     and c.eu not in (e.carro, e.outro_carro)]
+    danos, outros = {}, []
+    for t, pioras in _pioras(c, carro):
+        if not any(0 <= t - toque <= MESMO_LANCE_S for toque in toques):
+            continue
+        _somar(danos, pioras)
+        for toque, outro in outros_toques:
+            if 0 <= t - toque <= MESMO_LANCE_S and c.piloto(outro) not in outros:
+                outros.append(c.piloto(outro))
+    # Com `tambem_tocou`, o dano pode ter vindo desses outros carros: o jogo não diz a causa.
+    return {"piloto": c.piloto(carro), "danos": _com_nomes(danos), "tambem_tocou": outros}
+
+
 def _incidentes(c):
-    lances = []  # cada um: instante, último instante, rivais e danos
+    lances = []  # cada um: instante, último instante, toques de cada rival e danos do jogador
 
     def lance(t):
         if lances and t - lances[-1]["fim"] <= MESMO_LANCE_S:
             lances[-1]["fim"] = t
         else:
-            lances.append({"t": t, "fim": t, "rivais": [], "danos": {}})
+            lances.append({"t": t, "fim": t, "toques": {}, "danos": {}})
         return lances[-1]
 
     acontecimentos = [(t, "toque", e.outro_carro if e.carro == c.eu else e.carro)
                       for t, codigo, e in c.eventos
                       if codigo == "COLL" and c.eu in (e.carro, e.outro_carro)]
-    for t, mudou in _mudancas_de_dano(c):
-        pioras = {parte: v for parte, v in mudou.items() if v[1] > v[0]}
-        if pioras:
-            acontecimentos.append((t, "dano", pioras))
+    acontecimentos += [(t, "dano", pioras) for t, pioras in _pioras(c, c.eu)]
     for t, tipo, valor in sorted(acontecimentos, key=lambda item: item[0]):
         atual = lance(t)
         if tipo == "toque":
-            if c.piloto(valor) not in atual["rivais"]:
-                atual["rivais"].append(c.piloto(valor))
+            atual["toques"].setdefault(valor, []).append(t)
         else:
-            for parte, (antes, depois) in valor.items():
-                inicio = atual["danos"].get(parte, (antes,))[0]
-                atual["danos"][parte] = (inicio, depois)
-    return [{"volta": c.volta(l["t"]), "rivais": l["rivais"],
-             "danos": {PARTES[parte]: v for parte, v in l["danos"].items()}}
+            _somar(atual["danos"], valor)
+    return [{"volta": c.volta(l["t"]), "rivais": [c.piloto(carro) for carro in l["toques"]],
+             "danos": _com_nomes(l["danos"]),
+             "danos_dos_rivais": [_dano_do_rival(c, carro, toques) for carro, toques in l["toques"].items()]}
             for l in lances
-            if l["rivais"] or sum(d - a for a, d in l["danos"].values()) >= DANO_MINIMO]
+            if l["toques"] or sum(d - a for a, d in l["danos"].values()) >= DANO_MINIMO]
 
 
 def _consertos(c):
     linhas = []
-    for t, mudou in _mudancas_de_dano(c):
+    for t, mudou in _mudancas_de_dano(c, c.eu):
         melhoras = {PARTES[parte]: v for parte, v in mudou.items() if v[1] < v[0]}
         if melhoras:
             linhas.append({"volta": c.volta(t), "partes": melhoras})
@@ -308,7 +339,7 @@ def _consertos(c):
 
 def _danos_no_fim(c):
     ultimo = {}
-    for _, mudou in _mudancas_de_dano(c):
+    for _, mudou in _mudancas_de_dano(c, c.eu):
         ultimo.update({parte: depois for parte, (_, depois) in mudou.items()})
     return {PARTES[parte]: valor for parte, valor in ultimo.items() if valor}
 
@@ -402,6 +433,14 @@ def _gravidade(porcentagem):
     return "dano muito grave"
 
 
+def _em_palavras(antes, depois):
+    """A gravidade do dano, sem esconder o que o carro já tinha antes."""
+    agora = _gravidade(depois)
+    if not antes:
+        return agora
+    return f"{agora}, pior que antes" if _gravidade(antes) == agora else f"{agora}; antes, {_gravidade(antes)}"
+
+
 def _partes(danos):
     return ", ".join(f"{parte} {antes}% → {depois}%" for parte, (antes, depois) in danos.items())
 
@@ -483,24 +522,38 @@ def secoes(r, danos_em_palavras=False):
         itens.append(f"Perdeu {_plural(r['posicoes_perdidas_no_pit'], 'posição', 'posições')} no pit")
     secao("Disputas na pista", itens)
 
-    def danos(partes):
-        if not danos_em_palavras:
-            return _partes(partes)
-        return ", ".join(f"{parte} ({_gravidade(depois)})" for parte, (_, depois) in partes.items())
+    def danos(piloto, partes):
+        # "Nesse toque" porque o carro pode já ter dano de antes.
+        if not partes:
+            descricao = "sem dano nesse toque"
+        elif danos_em_palavras:
+            descricao = ", ".join(f"{parte} ({_em_palavras(*v)})" for parte, v in partes.items())
+        else:
+            descricao = _partes(partes)
+        return f"Carro de {piloto}: {descricao}"
 
     itens = []
     for i in r["incidentes"]:
         lance = ("Toque com " + " e ".join(i["rivais"]) if i["rivais"]
                  else "Dano sem toque em outro carro")
-        itens.append(f"Volta {i['volta']}: {lance}"
-                     + (f"; {danos(i['danos'])}" if i["danos"] else "; sem dano"))
+        if not i["danos"] and not any(rival["danos"] for rival in i["danos_dos_rivais"]):
+            itens.append(f"Volta {i['volta']}: {lance}. Nenhum dos carros teve dano nesse toque")
+            continue
+        frases = [f"Volta {i['volta']}: {lance}", danos(r["piloto"], i["danos"])]
+        for rival in i["danos_dos_rivais"]:
+            frase = danos(rival["piloto"], rival["danos"])
+            if rival["tambem_tocou"]:
+                frase += (f", de causa incerta: {rival['piloto']} também tocou em "
+                          f"{' e '.join(rival['tambem_tocou'])} quase ao mesmo tempo")
+            frases.append(frase)
+        itens.append(". ".join(frases))
     for x in r["consertos"]:
         feito = ", ".join(parte + (" (em parte)" if depois else "")
                           for parte, (_, depois) in x["partes"].items())
-        itens.append(f"Volta {x['volta']}: consertou "
+        itens.append(f"Volta {x['volta']}: {r['piloto']} consertou "
                      + (feito if danos_em_palavras else _partes(x["partes"])))
     if r["danos_no_fim"]:
-        itens.append("Terminou com dano: " + ", ".join(
+        itens.append(f"{r['piloto']} terminou com dano: " + ", ".join(
             f"{parte} ({_gravidade(valor)})" if danos_em_palavras else f"{parte} {valor}%"
             for parte, valor in r["danos_no_fim"].items()))
     secao("Incidentes", itens)
