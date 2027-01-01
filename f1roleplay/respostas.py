@@ -104,20 +104,25 @@ def _escolher(banco, carreira, pergunta, formato):
 
 
 def responder(banco, carreira, pergunta, formato=""):
-    """{"resposta", "citados", "trechos", "onde"}, com os trechos na ordem em que o modelo os recebeu."""
+    """{"resposta", "citados", "trechos", "onde", "prompt"}, com os trechos na ordem em que o modelo os recebeu.
+
+    "prompt" é tudo o que ele leu, para comparar com outra LLM.
+    """
     if not pergunta.strip():
         raise ValueError("Escreva a pergunta.")
     if formato and formato not in FORMATOS:
         raise ValueError("Formato desconhecido.")
     trechos, onde = _escolher(banco, carreira, pergunta, formato)
-    resposta = NAO_ACHOU
+    resposta, prompt = NAO_ACHOU, ""
     if trechos and all(c["parte"] == FATOS for c in trechos) and _FALA.search(busca.simples(pergunta)):
         # O modelo contava os fatos como se fossem falas.
         resposta = f"Não há textos guardados de {onde}, só os fatos da corrida."
     elif trechos:
         piloto = (carreiras.perfil(banco, carreira)["nome"].strip() if carreira else "") or "o piloto"
+        conversa = mensagens(piloto, trechos, pergunta, onde)
+        prompt = "\n\n".join(m["content"] for m in conversa)
         resposta = ollama.pedir("chat", {
-            "model": MODELO, "messages": mensagens(piloto, trechos, pergunta, onde), "stream": False,
-            "options": OPCOES,
+            "model": MODELO, "messages": conversa, "stream": False, "options": OPCOES,
         }, "A resposta", limite=300)["message"]["content"].strip()
-    return {"resposta": resposta, "citados": _citados(resposta, len(trechos)), "trechos": trechos, "onde": onde}
+    return {"resposta": resposta, "citados": _citados(resposta, len(trechos)), "trechos": trechos, "onde": onde,
+            "prompt": prompt}

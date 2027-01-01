@@ -27,16 +27,25 @@ export default function Buscar({ carreira, aoAbrir }) {
   const [achados, setAchados] = useState(antes.achados || null);
   const [ocupado, setOcupado] = useState(""); // "busca" ou "resposta"
   const [erro, setErro] = useState("");
+  const [copia, setCopia] = useState("");
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(achados.prompt);
+      setCopia("Copiado. Cole em outra LLM para comparar a resposta.");
+    } catch { setCopia("O navegador não deixou copiar."); }
+  }
 
   async function pedir(o_que) {
     setOcupado(o_que);
     setErro("");
+    setCopia("");
     setAchados(null);
     try {
       let novos;
       if (o_que === "resposta") {
-        const { resposta, citados, trechos, onde } = await api("resposta", { carreira, pergunta, formato });
-        novos = { modo: "hibrida", lista: trechos, resposta, citados, onde };
+        const { resposta, citados, trechos, onde, prompt } = await api("resposta", { carreira, pergunta, formato });
+        novos = { modo: "hibrida", lista: trechos, resposta, citados, onde, prompt };
       } else {
         novos = { modo, lista: await api("busca", { carreira, pergunta, formato, modo }) };
       }
@@ -75,6 +84,9 @@ export default function Buscar({ carreira, aoAbrir }) {
         <section className="resposta" aria-label="Resposta">
           <p>{achados.resposta}</p>
           <small>Escrita por um modelo pequeno, que pode errar. Confira nos trechos abaixo.</small>
+          {achados.prompt && (
+            <div className="copiar"><button onClick={copiar}>Copiar pergunta e trechos</button>
+              <span role="status" className="copia">{copia}</span></div>)}
         </section>)}
       <p className="suave" role="status">{ocupado === "resposta"
         ? "O modelo está lendo os trechos. Pode levar um minuto; a pergunta seguinte sobre a mesma corrida é mais rápida."

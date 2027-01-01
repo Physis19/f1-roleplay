@@ -191,6 +191,7 @@ Se a pergunta cita uma pista ou "a última corrida", ele lê os fatos gravados, 
 melhores trechos dela. Sem placa de vídeo, a primeira pergunta sobre uma corrida pode levar um minuto.
 
 O modelo é pequeno e pode errar. Os trechos que ele leu aparecem numerados abaixo da resposta, para conferir.
+"Copiar pergunta e trechos" copia o que ele leu, para fazer a mesma pergunta a outra LLM.
 Perguntas de contar, como "quantas corridas eu venci?", não funcionam aqui: veja a tela "Carreira".
 
 ## Seus dados

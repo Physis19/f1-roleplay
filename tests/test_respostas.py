@@ -33,7 +33,8 @@ class TestResponder(ComPagina):
         self.pedir("/api/corridas/2/textos", {"formato": "materia", "texto": MATERIA})
         saida = self.perguntar()
         self.assertEqual((saida["resposta"], saida["citados"]), (self.resposta, [1]))
-        conversa = self.pedidos[-1][1]["messages"][-1]["content"]
+        regras, conversa = [m["content"] for m in self.pedidos[-1][1]["messages"]]
+        self.assertEqual(saida["prompt"], f"{regras}\n\n{conversa}")
         for i, trecho in enumerate(saida["trechos"], 1):
             self.assertIn(f"[{i}] {trecho['texto']}", conversa)
         self.assertNotIn(busca.ABRE, conversa)
@@ -41,7 +42,7 @@ class TestResponder(ComPagina):
 
     def test_sem_textos_nao_chama_o_modelo(self):
         self.assertEqual(self.perguntar(),
-                         {"resposta": respostas.NAO_ACHOU, "citados": [], "trechos": [], "onde": ""})
+                         {"resposta": respostas.NAO_ACHOU, "citados": [], "trechos": [], "onde": "", "prompt": ""})
         self.assertEqual(self.pedidos, [])
 
     def test_recusa_pergunta_vazia(self):
