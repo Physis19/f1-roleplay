@@ -8,8 +8,8 @@ Transforma suas corridas do F1 25 em material de roleplay. Ele grava a telemetri
 você joga, junta os fatos com as suas notas e monta um prompt para você colar na LLM que
 preferir e receber matérias, entrevistas ou posts de redes sociais.
 
-Tudo roda no seu computador, só com o Python. O programa não conversa com nenhuma LLM: quem
-copia e cola o prompt é você.
+Tudo roda no seu computador, só com o Python. O programa não envia nada a nenhuma LLM: quem
+copia e cola o prompt é você. Se quiser, dá para [deixar uma LLM consultar a carreira](#perguntar-a-uma-llm-mcp).
 
 ![Tela da carreira: posição no campeonato, classificação e o resultado de cada corrida da temporada](docs/imagens/carreira.png)
 
@@ -192,6 +192,57 @@ que ele leu ficam recolhidos.
 "Copiar pergunta e trechos" copia o que ele leu, para fazer a mesma pergunta a outra LLM.
 Perguntas de contar, como "quantas corridas eu venci?", não funcionam aqui: veja a tela "Carreira".
 
+## Perguntar a uma LLM (MCP)
+
+O [MCP](https://modelcontextprotocol.io) é um padrão que liga uma LLM a ferramentas. Com ele, aplicativos como o
+Antigravity e o Gemini CLI consultam a sua carreira sozinhos, e você pergunta em uma conversa comum: "quais foram as
+minhas brigas com o Leclerc?" ou "qual foi a minha melhor corrida?".
+
+| Ferramenta | O que a LLM consulta |
+|---|---|
+| `listar_corridas` | Largada, chegada e pontos de cada corrida, e o campeonato. |
+| `ver_corrida` | Os fatos de uma corrida: disputas, toques, punições, volta a volta. |
+| `disputas_com` | As disputas e os toques com um piloto em toda a carreira. |
+| `buscar_nos_textos` | Matérias, entrevistas e posts guardados. Com o Ollama ligado, também por sentido. |
+
+As ferramentas só leem: o banco é aberto de um jeito que não permite escrever nele.
+
+Para configurar, acrescente isto ao arquivo do seu aplicativo, com o caminho da pasta do projeto:
+
+```json
+{
+  "mcpServers": {
+    "f1-roleplay": {
+      "command": "python3",
+      "args": ["-m", "f1roleplay", "mcp"],
+      "cwd": "/caminho/f1-roleplay"
+    }
+  }
+}
+```
+
+| Aplicativo | Arquivo |
+|---|---|
+| [Antigravity](https://antigravity.google/docs/mcp) | `~/.gemini/config/mcp_config.json` |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server) | `~/.gemini/settings.json` |
+
+Testado no Antigravity 2.43, no Linux. O aplicativo abre e fecha o servidor sozinho; a página e o gravador não
+precisam estar abertos.
+
+- **No Windows**, use `"command": "py"` e dobre as barras do caminho: `"C:\\Users\\..."`.
+- **Com outro banco**, ponha o caminho antes do `mcp`: `["-m", "f1roleplay", "--banco", "CAMINHO", "mcp"]`.
+- **Com mais de uma carreira**, vale a mais nova que não está arquivada. Para escolher, acrescente `"--carreira", "1"`
+  no fim dos `args`. `py -m f1roleplay mcp --carreira 0` mostra o número de cada uma.
+- **Abra o aplicativo em uma pasta vazia**, não na do projeto. Assim ele usa as ferramentas em vez de ler o código.
+- **Depois de atualizar o projeto**, reinicie o servidor no aplicativo.
+
+**O que sai do seu computador:** se a LLM roda na nuvem, a empresa dela recebe as suas perguntas e tudo o que as
+ferramentas devolverem, inclusive trechos dos textos. As notas e o perfil não são enviados, mas um texto escrito a partir
+deles pode repetir algo.
+
+A LLM pode errar. Os textos contam a versão de personagens, e as corridas que só vieram do save não têm disputas nem
+toques.
+
 ## Seus dados
 
 Gravações, notas, textos e perfis ficam em `dados/f1roleplay.db`, fora do git. Para fazer uma cópia de
@@ -205,6 +256,7 @@ py -m f1roleplay ver 2       # classificação da sessão 2
 py -m f1roleplay resumo 16   # fatos da corrida 16
 py -m f1roleplay buscar "briga com Verstappen"   # busca nos textos guardados
 py -m f1roleplay chunks 16   # como os textos da corrida 16 são divididos para a busca
+py -m f1roleplay mcp         # servidor MCP; quem o abre é o aplicativo da LLM
 ```
 
 ## Desenvolver

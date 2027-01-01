@@ -1,7 +1,9 @@
 import argparse
+import sqlite3
 import sys
 
-from . import avaliacao, banco, busca, chunks, consulta, gravador, pagina, resumo, simulador
+from . import (avaliacao, banco, busca, carreiras, chunks, consulta, gravador, mcp, pagina, resumo,
+               simulador)
 
 
 def main():
@@ -32,6 +34,8 @@ def main():
     abrir.add_argument("--porta", type=int, default=pagina.PORTA_PADRAO)
     abrir.add_argument("--sem-navegador", action="store_true", help="não abre o navegador")
     abrir.add_argument("--save", help="arquivo do save, se ele não estiver na pasta padrão")
+    conectar = comandos.add_parser("mcp", help="deixa uma LLM consultar a carreira; quem abre é o cliente MCP")
+    conectar.add_argument("--carreira", type=int, help="id da carreira; sem ele, a mais nova")
     simular = comandos.add_parser("simular", help="envia uma corrida inventada, para testar")
     simular.add_argument("--porta", type=int, default=gravador.PORTA_PADRAO)
     args = parser.parse_args()
@@ -45,6 +49,17 @@ def main():
         except OSError as erro:
             sys.exit(f"Não foi possível abrir a página na porta {args.porta}: {erro}\n"
                      "Ela já está aberta em outra janela?")
+        return
+    if args.comando == "mcp":
+        try:
+            conexao = banco.abrir_para_leitura(args.banco)
+            mcp.servir(conexao, carreiras.escolher(conexao, args.carreira))
+        except sqlite3.Error as erro:
+            sys.exit(f"Não consegui ler o banco: {erro}. Ele existe e já foi aberto pela página?")
+        except carreiras.NaoExiste as erro:
+            sys.exit(str(erro))
+        except KeyboardInterrupt:
+            pass
         return
     conexao = banco.abrir(args.banco)
     try:
