@@ -9,12 +9,14 @@ const marcar = (texto) => texto.split("\x02").flatMap((pedaco, i) => {
   return [<mark key={i}>{achada}</mark>, resto];
 });
 
-function nota({ nota: valor, posicoes }, modo) {
-  if (modo === "hibrida") {
-    return [["palavras", "por palavras"], ["sentido", "por sentido"]].filter(([lado]) => posicoes[lado])
-      .map(([lado, nome]) => `${posicoes[lado]}º ${nome}`).join(", ");
-  }
-  return `${modo === "sentido" ? "semelhança" : "nota"} ${String(valor).replace(".", ",")}`;
+function Trecho({ trecho, numero, aoAbrir }) {
+  const [titulo, texto] = trecho.marcado.split(/\n\n([^]*)/);
+  return (
+    <li>
+      <h2>{numero && `[${numero}] `}{marcar(titulo)}</h2>
+      <div className="guardado">{marcar(texto)}</div>
+      <button className="link" onClick={() => aoAbrir(trecho.corrida)}>Abrir a corrida</button>
+    </li>);
 }
 
 let ultima = {}; // para a busca continuar na tela depois de abrir uma corrida e voltar
@@ -23,90 +25,93 @@ export default function Buscar({ carreira, aoAbrir }) {
   const antes = ultima.carreira === carreira ? ultima : {};
   const [pergunta, setPergunta] = useState(antes.pergunta || "");
   const [formato, setFormato] = useState(antes.formato || "");
-  const [modo, setModo] = useState(localStorage.getItem("busca") || "palavras");
-  const [achados, setAchados] = useState(antes.achados || null);
+  const [achados, setAchados] = useState(antes.achados || null); // { pergunta, formato, trechos, aviso }
+  const [resposta, setResposta] = useState(antes.resposta || null);
   const [ocupado, setOcupado] = useState(""); // "busca" ou "resposta"
   const [erro, setErro] = useState("");
   const [copia, setCopia] = useState("");
 
+  async function pedir(o_que, tarefa) {
+    setOcupado(o_que);
+    setErro("");
+    setCopia("");
+    try {
+      await tarefa();
+    } catch (falha) { setErro(falha.message); } finally { setOcupado(""); }
+  }
+
+  const buscar = () => pedir("busca", async () => {
+    setAchados(null);
+    setResposta(null);
+    const novos = { pergunta, formato, ...await api("busca", { carreira, pergunta, formato }) };
+    ultima = { carreira, pergunta, formato, achados: novos };
+    setAchados(novos);
+  });
+
+  // Responde ao que foi buscado, e não ao que estiver sendo digitado depois.
+  const responder = () => pedir("resposta", async () => {
+    const nova = await api("resposta", { carreira, pergunta: achados.pergunta, formato: achados.formato });
+    ultima = { ...ultima, resposta: nova };
+    setResposta(nova);
+  });
+
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(achados.prompt);
+      await navigator.clipboard.writeText(resposta.prompt);
       setCopia("Copiado. Cole em outra LLM para comparar a resposta.");
     } catch { setCopia("O navegador não deixou copiar."); }
   }
 
-  async function pedir(o_que) {
-    setOcupado(o_que);
-    setErro("");
-    setCopia("");
-    setAchados(null);
-    try {
-      let novos;
-      if (o_que === "resposta") {
-        const { resposta, citados, trechos, onde, prompt } = await api("resposta", { carreira, pergunta, formato });
-        novos = { modo: "hibrida", lista: trechos, resposta, citados, onde, prompt };
-      } else {
-        novos = { modo, lista: await api("busca", { carreira, pergunta, formato, modo }) };
-      }
-      ultima = { carreira, pergunta, formato, achados: novos };
-      setAchados(ultima.achados);
-    } catch (falha) {
-      setErro(falha.message);
-    } finally { setOcupado(""); }
-  }
+  const lidos = resposta?.trechos.map((trecho, i) => ({ trecho, numero: i + 1 })) || [];
+  const citados = lidos.filter((l) => resposta.citados.includes(l.numero));
+  const outros = lidos.filter((l) => !resposta.citados.includes(l.numero));
+  const listar = (itens) => <ol>{itens.map((l) => <Trecho key={l.numero} {...l} aoAbrir={aoAbrir} />)}</ol>;
 
   return (
     <main className="buscar">
       <h1>Buscar nos textos</h1>
-      <form role="search" onSubmit={(e) => { e.preventDefault(); pedir("busca"); }}>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); buscar(); }}>
         <input type="search" aria-label="O que buscar" value={pergunta} onChange={(e) => setPergunta(e.target.value)}
-          placeholder="Ex.: toque com Verstappen em Jeddah" />
-        <select aria-label="Modo de busca" value={modo} onChange={(e) => {
-          setModo(e.target.value);
-          localStorage.setItem("busca", e.target.value);
-        }}>
-          <option value="palavras">Por palavras</option>
-          <option value="sentido">Por sentido</option>
-          <option value="hibrida">As duas juntas</option>
-        </select>
+          placeholder="Um assunto ou uma pergunta" />
         <select aria-label="Formato" value={formato} onChange={(e) => setFormato(e.target.value)}>
           <option value="">Todos os formatos</option>
           {FORMATOS.map(([valor, nome]) => <option key={valor} value={valor}>{nome}</option>)}
         </select>
         <button className="principal" disabled={!!ocupado || !pergunta.trim()}>
           {ocupado === "busca" ? "Buscando…" : "Buscar"}</button>
-        <button type="button" disabled={!!ocupado || !pergunta.trim()} onClick={() => pedir("resposta")}>
-          {ocupado === "resposta" ? "Respondendo…" : "Responder"}</button>
       </form>
       {erro && <p className="erro" role="alert">{erro}</p>}
-      {achados?.resposta && (
+      {achados?.aviso && <p className="suave">{achados.aviso}</p>}
+      {achados && !achados.aviso && !resposta && (
+        <div className="responder">
+          <button disabled={!!ocupado} onClick={responder}>{ocupado === "resposta" ? "Respondendo…" : "Responder à pergunta"}</button>
+          <small role="status">{ocupado === "resposta"
+            ? "O modelo está lendo os textos. Pode levar um minuto."
+            : "Um modelo no seu computador lê os textos e escreve uma resposta."}</small>
+        </div>)}
+      {resposta && (
         <section className="resposta" aria-label="Resposta">
-          <p>{achados.resposta}</p>
+          <p role="status">{resposta.resposta}</p>
           <small>Escrita por um modelo pequeno, que pode errar. Confira nos trechos abaixo.</small>
-          {achados.prompt && (
+          {resposta.prompt && (
             <div className="copiar"><button onClick={copiar}>Copiar pergunta e trechos</button>
               <span role="status" className="copia">{copia}</span></div>)}
         </section>)}
-      <p className="suave" role="status">{ocupado === "resposta"
-        ? "O modelo está lendo os trechos. Pode levar um minuto; a pergunta seguinte sobre a mesma corrida é mais rápida."
-        : achados && (achados.resposta && achados.lista.length ? "Trechos que o modelo leu" + (achados.onde && `, só de ${achados.onde}`) : achados.lista.length
-        ? plural(achados.lista.length, "trecho encontrado", "trechos encontrados") + ", do mais ao menos relevante"
-        : achados.modo === "palavras" ? "Nada encontrado. Esta busca só acha palavras iguais; tente outras ou busque por sentido."
-          : "Nenhum texto guardado para buscar.")}</p>
-      <ol>
-        {achados?.lista.map((c, i) => {
-          const [titulo, texto] = c.marcado.split(/\n\n([^]*)/);
-          return (
-            <li key={i}>
-              <h2>{achados.resposta && `[${i + 1}] `}{marcar(titulo)}
-                {achados.citados?.includes(i + 1) && <small> · citado na resposta</small>}</h2>
-              <div className="guardado">{marcar(texto)}</div>
-              <p><button className="link" onClick={() => aoAbrir(c.corrida)}>Abrir a corrida</button>
-                <small>{nota(c, achados.modo)}</small></p>
-            </li>);
-        })}
-      </ol>
+      {resposta ? <>
+        {citados.length > 0 && <p className="suave">{citados.length > 1 ? "Trechos citados" : "Trecho citado"}</p>}
+        {listar(citados)}
+        {outros.length > 0 && (
+          <details key={resposta.resposta}>
+            <summary>{citados.length ? "Ver o resto do que o modelo leu" : "Ver o que o modelo leu"} ({outros.length})
+              {resposta.onde && `, só de ${resposta.onde}`}</summary>
+            {listar(outros)}
+          </details>)}
+      </> : achados && <>
+        <p className="suave" role="status">{achados.trechos.length
+          ? plural(achados.trechos.length, "trecho encontrado", "trechos encontrados") + ", do mais ao menos relevante"
+          : achados.aviso ? "Nada encontrado. Sem o Ollama, a busca só acha palavras iguais." : "Nenhum texto guardado para buscar."}</p>
+        <ol>{achados.trechos.map((t, i) => <Trecho key={i} trecho={t} aoAbrir={aoAbrir} />)}</ol>
+      </>}
     </main>
   );
 }

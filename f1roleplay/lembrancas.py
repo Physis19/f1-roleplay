@@ -7,7 +7,7 @@ interessa. A página sugere os pilotos citados nas notas, e o jogador escolhe.
 import hashlib
 import re
 
-from . import busca, chunks, corridas, ollama
+from . import busca, chunks, corridas
 from .ids import PILOTOS
 
 SUGESTOES = 5
@@ -51,13 +51,8 @@ def buscar(banco, lista, pergunta, piloto="", notas=""):
     if piloto:
         lista = [c for c in entrevistas(lista) if _cita(c["essencial"], piloto)]
         pergunta = pergunta or " ".join(p for p in notas.split("\n") if _cita(p, piloto)) or piloto
-    aviso = ""
-    try:
-        achados = busca.hibrida(banco, lista, pergunta, SUGESTOES)
-    except ollama.SemOllama as erro:
-        achados = busca.por_palavras(lista, pergunta, SUGESTOES)
-        aviso = f"{erro} Por enquanto, a busca é só por palavras."
-    return {"trechos": [_resumido(c) for c in achados], "aviso": aviso}
+    achados = busca.melhor(banco, lista, pergunta, SUGESTOES)
+    return {**achados, "trechos": [_resumido(c) for c in achados["trechos"]]}
 
 
 def escolhidas(lista, ids):

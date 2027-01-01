@@ -8,7 +8,7 @@ import re
 import sqlite3
 import unicodedata
 
-from . import chunks, sentido
+from . import chunks, ollama, sentido
 from .prompts import FORMATOS
 
 LIMITE = 10
@@ -83,14 +83,21 @@ MODOS = {
 }
 
 
-def na_carreira(banco, carreira, pergunta, formato="", modo="palavras"):
+def melhor(banco, lista, pergunta, limite=LIMITE):
+    """{"trechos", "aviso"}: as duas buscas juntas ou, sem o Ollama, só por palavras, com um aviso."""
+    try:
+        return {"trechos": hibrida(banco, lista, pergunta, limite), "aviso": ""}
+    except ollama.SemOllama as erro:
+        return {"trechos": por_palavras(lista, pergunta, limite),
+                "aviso": f"{erro} Por enquanto, a busca é só por palavras."}
+
+
+def na_carreira(banco, carreira, pergunta, formato=""):
     """`carreira` None busca nas corridas avulsas, e `formato` vazio, em todos."""
-    if modo not in MODOS:
-        raise ValueError("Modo de busca desconhecido.")
     if formato and formato not in FORMATOS:
         raise ValueError("Formato desconhecido.")
-    return MODOS[modo](banco, [c for c in chunks.todos(banco) if c["carreira"] == carreira
-                               and formato in ("", c["formato"])], pergunta)
+    return melhor(banco, [c for c in chunks.todos(banco) if c["carreira"] == carreira
+                          and formato in ("", c["formato"])], pergunta)
 
 
 def listar(banco, pergunta, modo="palavras"):

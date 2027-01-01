@@ -163,8 +163,10 @@ tbody tr:last-child > * { border-bottom: 0; }
 .buscar form select { width: auto; }
 .buscar li { padding: 18px 0; border-top: 1px solid var(--linha); max-width: 860px; }
 .buscar li h2 { margin-bottom: 8px; }
-.buscar li p { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .buscar li .link { min-height: 44px; }
+.responder { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.buscar details { max-width: 860px; border-top: 1px solid var(--linha); }
+.buscar summary { min-height: 44px; display: list-item; align-content: center; cursor: pointer; color: var(--link); font-weight: 600; }
 .resposta { max-width: 860px; padding: 16px; border: 1px solid var(--linha); background: var(--painel); }
 .resposta p { font-size: 18px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 8px; }
 .resposta .copiar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }

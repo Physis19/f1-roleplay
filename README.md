@@ -167,21 +167,18 @@ o gravador não depende do save.
 
 ## Buscar nos textos
 
-A tela "Buscar" procura nos textos guardados da carreira. **Por palavras** funciona sem instalar nada, mas só acha
-palavras iguais. **Por sentido** acha também o que foi dito de outro jeito, e precisa do
-[Ollama](https://ollama.com) ligado, com este modelo de cerca de 1 GB:
+A tela "Buscar" procura nos textos guardados da carreira. Sem instalar nada, ela só acha palavras iguais. Com o
+[Ollama](https://ollama.com) ligado e este modelo de cerca de 1 GB, acha também o que foi dito de outro jeito:
 
 ```
 ollama pull nomic-embed-text-v2-moe
 ```
 
-**As duas juntas** combina os resultados e costuma ser a melhor escolha com o Ollama ligado.
-
-O modelo roda no seu computador, e os textos não saem dele. A primeira busca por sentido demora mais, porque
+O modelo roda no seu computador, e os textos não saem dele. A primeira busca com ele demora mais, porque
 prepara todos os textos.
 
-**Responder** entrega os trechos encontrados a um modelo que escreve a resposta. Ele também roda no seu
-computador, precisa de cerca de 5 GB de memória livre e de mais um download, de 2,5 GB:
+Depois de buscar, **Responder à pergunta** entrega os textos a outro modelo, que escreve a resposta. Ele também
+roda no seu computador, precisa de cerca de 5 GB de memória livre e de mais um download, de 2,5 GB:
 
 ```
 ollama pull qwen3:4b-instruct
@@ -190,7 +187,8 @@ ollama pull qwen3:4b-instruct
 Se a pergunta cita uma pista ou "a última corrida", ele lê os fatos gravados, as entrevistas e os
 melhores trechos dela. Sem placa de vídeo, a primeira pergunta sobre uma corrida pode levar um minuto.
 
-O modelo é pequeno e pode errar. Os trechos que ele leu aparecem numerados abaixo da resposta, para conferir.
+O modelo é pequeno e pode errar. Os trechos citados aparecem abaixo da resposta, para conferir, e os outros
+que ele leu ficam recolhidos.
 "Copiar pergunta e trechos" copia o que ele leu, para fazer a mesma pergunta a outra LLM.
 Perguntas de contar, como "quantas corridas eu venci?", não funcionam aqui: veja a tela "Carreira".
 

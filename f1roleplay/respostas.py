@@ -50,7 +50,7 @@ def _fatos(banco, corrida, contexto):
               if titulo != "Volta a volta"]
     texto = "\n".join(linhas).replace(fatos["piloto"], contexto["piloto"] or fatos["piloto"])
     texto = f"{contexto['onde']} | {FATOS}\n\n{texto}"
-    return {**contexto, "formato": "", "parte": FATOS, "texto": texto, "marcado": texto, "posicoes": {}}
+    return {**contexto, "formato": "", "parte": FATOS, "texto": texto, "marcado": texto}
 
 
 def _regras(piloto):
@@ -96,7 +96,7 @@ def _escolher(banco, carreira, pergunta, formato):
         # Sempre na mesma ordem: o Ollama reaproveita a leitura na próxima pergunta sobre a corrida.
         faladas = lembrancas.entrevistas(resto)
         # Sem a reação dos jornalistas, que só alonga a leitura.
-        trechos += [{**c, "texto": c["essencial"], "marcado": c["essencial"], "posicoes": {}} for c in faladas]
+        trechos += [{**c, "texto": c["essencial"], "marcado": c["essencial"]} for c in faladas]
         resto = [c for c in resto if c["formato"] != "entrevista"]
     if resto:
         trechos += busca.hibrida(banco, resto, pergunta, DO_RESTO)

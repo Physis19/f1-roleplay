@@ -6,8 +6,9 @@ import unittest
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest import mock
 
-from f1roleplay import banco, pacotes as p, prompts, resumo, simulador
+from f1roleplay import banco, ollama, pacotes as p, prompts, resumo, simulador
 from f1roleplay.carreiras import TABELAS_DA_SESSAO
 from f1roleplay.gravador import Gravador
 from f1roleplay.pagina import Servidor
@@ -255,14 +256,19 @@ class TestPagina(ComPagina):
 
     def test_busca_so_nos_textos_da_carreira(self):
         carreira = self.criar()
+        troca = mock.patch.object(ollama, "pedir", side_effect=ollama.SemOllama("Ollama desligado."))
+        troca.start()
+        self.addCleanup(troca.stop)
         self.pedir("/api/corridas/2/textos", {"formato": "redes", "texto": "Que chuva!"})
-        busca = {"pergunta": "chuva", "formato": "", "modo": "palavras", "carreira": carreira}
-        achado, = json.loads(self.pedir("/api/busca", busca))
+        busca = {"pergunta": "chuva", "formato": "", "carreira": carreira}
+        saida = json.loads(self.pedir("/api/busca", busca))
+        self.assertIn("só por palavras", saida["aviso"])
+        achado, = saida["trechos"]
         self.assertEqual((achado["corrida"], achado["formato"]), (2, "redes"))
         self.assertIn("\x02chuva\x03", achado["marcado"])
         for outra in ({"carreira": None}, {"formato": "materia"}, {"pergunta": "sol"}):
-            self.assertEqual(json.loads(self.pedir("/api/busca", {**busca, **outra})), [])
-        for errado in ({"formato": "poema"}, {"pergunta": " ?"}, {"carreira": "1"}, {"modo": "magia"}):
+            self.assertEqual(json.loads(self.pedir("/api/busca", {**busca, **outra}))["trechos"], [])
+        for errado in ({"formato": "poema"}, {"pergunta": " ?"}, {"carreira": "1"}):
             self.assertEqual(self.erro("/api/busca", {**busca, **errado}), 400)
 
     def test_recusa_pedidos_errados(self):
