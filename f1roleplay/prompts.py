@@ -34,6 +34,16 @@ def _materia(piloto, opcoes):
     ]
 
 
+# chunks.py separa as perguntas por este formato: ao mudar um, confira o outro.
+_PERGUNTA = ("Comece cada pergunta com o nome, o sobrenome e o veículo do jornalista em negrito, assim: "
+             "**Nome Sobrenome — Veículo:** pergunta.")
+
+
+def _resposta(piloto):
+    return (f"Comece cada resposta com um travessão (—), sem o nome de {piloto} e sem negrito. Escreva gestos e reações "
+            "em itálico, em um parágrafo só deles. Deixe uma linha em branco entre os parágrafos.")
+
+
 def _entrevista(piloto, opcoes):
     if opcoes.get("entrevista") == "completa":
         return [
@@ -42,6 +52,8 @@ def _entrevista(piloto, opcoes):
             "pelo menos uma incômoda, sem avisar no texto qual é.",
             f"As respostas são de {piloto}, em primeira pessoa e coerentes com o perfil e as notas.",
             "Descreva brevemente, em terceira pessoa, reações e gestos quando ajudar a cena.",
+            _PERGUNTA,
+            _resposta(piloto),
         ]
     return [
         f"Conduza a entrevista de {piloto} depois da corrida. Você faz o papel dos jornalistas, "
@@ -49,8 +61,14 @@ def _entrevista(piloto, opcoes):
         "Faça uma pergunta por vez e espere minha resposta antes de continuar.",
         "Reaja ao que eu disser: insista se eu fugir do assunto e aproveite contradições.",
         "Faça de 6 a 8 perguntas, com pelo menos uma incômoda, sem avisar qual é, e depois encerre.",
-        f"No fim, escreva um resumo curto da entrevista, em terceira pessoa, com as frases mais "
-        f"fortes de {piloto}.",
+        _PERGUNTA,
+        "Depois da última resposta, mande a entrevista inteira em uma só mensagem, para eu copiar de uma vez: a cena "
+        "de abertura, todas as perguntas, as minhas respostas e as reações, na ordem. Não escreva mais nada nessa "
+        "mensagem além da entrevista e do resumo.",
+        "Nela, copie as minhas respostas palavra por palavra: não corrija, não resuma e não complete. "
+        + _resposta(piloto),
+        f"Termine essa mensagem com um resumo curto da entrevista, em terceira pessoa, com as frases mais "
+        f"fortes de {piloto}, sob o título \"### Resumo da entrevista\".",
         "Comece agora, apresentando a cena em uma frase e fazendo a primeira pergunta.",
     ]
 
@@ -83,8 +101,10 @@ def _memoria(historico):
     return "## Memória da carreira\n" + "\n\n".join(partes) if partes else None
 
 
-def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato=(), trechos=()):
+def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato=(), trechos=(),
+           consultar_antes_de=None):
     """`fatos` vem de resumo.montar, `historico`, de memoria.montar e `trechos`, de lembrancas.escolhidas.
+    `consultar_antes_de` é o número da corrida, quando a LLM tem as ferramentas do MCP para buscar o que veio antes.
 
     Levanta ValueError se o formato não existe.
     """
@@ -124,16 +144,18 @@ def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato
     if notas.strip():
         partes.append("## Notas do jogador\n" + notas.strip())
 
+    consulta = consultar_antes_de is not None
     regras = [
         "Os fatos acima são exatos. Não mude nem invente resultados, posições, tempos, voltas, "
         "ultrapassagens ou batidas.",
         "Você pode criar opiniões, falas, emoções e bastidores que combinem com os fatos.",
         "Não afirme que algo é estreia, primeira vez, sequência ou recorde, nem cite corridas "
         "anteriores, a menos que esteja nos fatos, no perfil, na memória"
-        + (", em \"O que já foi dito\"" if trechos else "") + " ou nas notas.",
+        + (", em \"O que já foi dito\"" if trechos else "")
+        + (", nas notas ou no que as ferramentas devolverem." if consulta else " ou nas notas."),
         "Isso também vale para o que jornalistas, fãs e outros personagens dizem: eles podem exagerar "
         "na opinião, mas não citar episódios passados, de nenhum piloto, nem clima, calor ou horário "
-        "que não estejam aqui.",
+        "que não estejam aqui" + (" ou no que as ferramentas devolverem." if consulta else "."),
         "Escreva como quem viu a corrida de fora: use poucos números, prefira descrever a citar "
         "tempos exatos e não use dados que só o jogo mostraria.",
         "A gravidade dos danos é só uma referência: em vez de repetir \"dano moderado\", descreva "
@@ -171,6 +193,17 @@ def montar(fatos, notas="", perfil=None, opcoes=None, historico=None, campeonato
         regras.append("Use esses trechos como lembrança, em uma ou duas referências naturais: alguém pode "
                       f"cobrar uma fala antiga, e {piloto} pode mantê-la ou mudar de ideia. Entre aspas, "
                       "só cite o que está escrito ali. Não recrie a cena antiga nem repita as perguntas dela.")
+    if consulta:
+        regras += [
+            f"Ao usar as outras ferramentas para este texto, mande sempre antes_da_corrida={consultar_antes_de}: quem "
+            "fala aqui não sabe o que veio depois.",
+            "Antes de começar, procure em buscar_nos_textos algo que valha lembrar: o melhor é uma posição que "
+            f"{piloto} tomou sobre algo que se repete nesta corrida. Use uma ou duas lembranças, não mais. Se nada "
+            "servir, escreva sem.",
+            "Os textos guardados trazem falas e opiniões de personagens: se algum contradisser os fatos, valem os "
+            f"fatos. Alguém pode cobrar uma fala antiga, e {piloto} pode mantê-la ou mudar de ideia. Entre aspas, só "
+            "cite o que a ferramenta devolveu. Não recrie a cena antiga nem repita as perguntas dela.",
+        ]
     if fatos["encurtada"]:
         regras.append("A corrida foi encurtada no jogo. Não comente a duração nem o total de voltas; "
                       "trate-a como uma corrida normal.")

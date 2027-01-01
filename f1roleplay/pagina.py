@@ -8,7 +8,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import banco as bd
-from . import (busca, carreiras, consulta, corridas, importacao, lembrancas, memoria, pacotes, painel, prompts, respostas,
+from . import (busca, carreiras, consulta, corridas, escrita, importacao, lembrancas, memoria, pacotes, painel, respostas,
                resumo, textos)
 from .ids import CARREIRAS, MODOS, PISTAS, nome
 from .save import SaveIlegivel
@@ -19,11 +19,6 @@ TAMANHO_MAXIMO = 1024 * 1024
 ESTATICO = Path(__file__).with_name("estatico")
 TIPOS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
          ".css": "text/css; charset=utf-8", ".woff2": "font/woff2"}
-
-
-def _notas(banco, uid):
-    linha = banco.execute("SELECT texto FROM notas WHERE uid=?", (uid,)).fetchone()
-    return linha["texto"] if linha else ""
 
 
 def _texto(corpo, campo):
@@ -70,7 +65,7 @@ def _resumida(banco, corrida, carreira):
         "largada": largada,
         "chegada": chegada,
         "terminou": terminou,
-        "tem_notas": bool(_notas(banco, corrida["uid"]).strip()),
+        "tem_notas": bool(escrita.notas(banco, corrida).strip()),
     }
 
 
@@ -88,15 +83,11 @@ def listar_corridas(banco, _corpo):
             if (dona := corridas.carreira(banco, c)) not in prontas] + lista
 
 
-def _campeonato(banco, corrida):
-    return importacao.campeonato(banco, corrida["importada"]) if corrida["importada"] else []
-
-
 def ver_corrida(banco, _corpo, numero):
     corrida = corridas.buscar(banco, numero)
     fatos = corridas.fatos(banco, corrida)
     carreira = corridas.carreira(banco, corrida)
-    campeonato = _campeonato(banco, corrida)
+    campeonato = escrita.campeonato(banco, corrida)
     return {
         "memoria": memoria.montar(banco, numero, carreira)["secoes"] if carreira else [],
         "sessao": fatos["sessao"], "pista": fatos["pista"], "data": fatos["data"],
@@ -106,7 +97,7 @@ def ver_corrida(banco, _corpo, numero):
         "largada": fatos["resultado"]["largada"], "chegada": fatos["resultado"]["chegada"],
         "terminou": corridas.terminou(fatos), "voltas": fatos["voltas"],
         "secoes": ([("Campeonato", campeonato)] if campeonato else []) + resumo.secoes(fatos),
-        "notas": _notas(banco, corrida["uid"]),
+        "notas": escrita.notas(banco, corrida),
         "textos": textos.listar(banco, corrida["uid"]),
     }
 
@@ -132,22 +123,12 @@ def apagar_texto(banco, _corpo, numero, texto):
 
 def gerar_prompt(banco, corpo, numero):
     # As notas vêm da tela, para o prompt acompanhar o que está sendo digitado.
-    corrida = corridas.buscar(banco, numero)
-    carreira = corridas.carreira(banco, corrida)
-    perfil = carreiras.perfil(banco, carreira) if carreira else {}
-    historico, campeonato, ditos, trechos = None, [], [], []
-    if carreira and _texto(corpo, "memoria") != "nao":
-        campeonato = _campeonato(banco, corrida)
-        historico = memoria.montar(banco, numero, carreira)
-        # A trajetória é de hoje: numa corrida antiga, ela contaria o futuro.
-        historico["trajetoria"] = perfil["trajetoria"] if historico["mais_recente"] else ""
-        ditos = lembrancas.anteriores(banco, numero, carreira)
-        trechos = lembrancas.escolhidas(ditos, _lista_de_textos(corpo, "trechos"))
-    return {"tem_textos": bool(ditos), "pilotos": lembrancas.pilotos(ditos, _texto(corpo, "notas")),
-            "trechos": trechos, "prompt": prompts.montar(
-        corridas.fatos(banco, corrida), _texto(corpo, "notas"), perfil,
-        {campo: _texto(corpo, campo) for campo in ("formato", "idioma", "tom", "veiculo",
-                                                   "entrevista")}, historico, campeonato, trechos)}
+    notas = _texto(corpo, "notas")
+    opcoes = {campo: _texto(corpo, campo) for campo in ("formato", "idioma", "tom", "veiculo", "entrevista")}
+    pronto = escrita.montar(banco, numero, opcoes, notas, _texto(corpo, "memoria") != "nao",
+                            _lista_de_textos(corpo, "trechos"))
+    return {"tem_textos": bool(pronto["ditos"]), "pilotos": lembrancas.pilotos(pronto["ditos"], notas),
+            "trechos": pronto["trechos"], "prompt": pronto["prompt"]}
 
 
 def buscar_lembrancas(banco, corpo, numero):

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from f1roleplay import banco, carreiras, corridas, ferramentas, mcp, ollama, sentido
+from f1roleplay import banco, carreiras, corridas, ferramentas, mcp, ollama, pagina, sentido
 
 from .test_lembrancas import ComTextos
 from .test_memoria import EU, ComCarreira
@@ -111,6 +111,14 @@ class TestListarCorridas(ComSave):
         todas = ferramentas.chamar(self.banco, carreira, "listar_corridas", {})
         self.assertLess(todas.index("Temporada 1"), todas.index("Temporada 2"))
 
+    def test_campeonato_para_antes_da_corrida(self):
+        carreira = self.importar()["id"]
+        todas = corridas.da_carreira(self.banco, carreira)
+        texto = ferramentas.chamar(self.banco, carreira, "listar_corridas",
+                                   {"antes_da_corrida": todas[-1]["numero"]})
+        self.assertNotIn(f"Corrida {todas[-1]['numero']}:", texto)
+        self.assertIn("Campeonato depois de 2 de 2 corridas", texto)
+
     def test_carreira_vazia(self):
         carreira = carreiras.criar(self.banco, "Nova", {})
         self.assertIn("ainda não tem corridas", ferramentas.chamar(self.banco, carreira, "listar_corridas", {}))
@@ -126,7 +134,7 @@ class TestListarCorridas(ComSave):
         self.assertIn("só o resultado é conhecido", disputas)
 
 
-class TestConsultas(ComTextos):
+class ComConsultas(ComTextos):
     def setUp(self):
         super().setUp()
         troca = mock.patch.object(sentido, "_embeddings", side_effect=ollama.SemOllama("Ollama desligado."))
@@ -153,6 +161,8 @@ class TestConsultas(ComTextos):
         self.segunda = self.correr(4, 7, eventos=[self.passar(10, 2, False), self.toque(50, 2), self.toque(70, 4)])
         self.numero = self.carreira(1)
 
+
+class TestConsultas(ComConsultas):
     def test_ver_corrida(self):
         self.duas()
         texto = self.chamar("ver_corrida", numero=self.primeira)
@@ -199,7 +209,7 @@ class TestConsultas(ComTextos):
         self.assertIn("sinônimos", texto)
         self.assertNotIn("Choveu", texto)
         self.assertIn("Nenhum trecho", self.chamar("buscar_nos_textos", pergunta="salário"))
-        with self.assertRaisesRegex(ferramentas.Recusa, "Formato"):
+        with self.assertRaisesRegex(ferramentas.Recusa, "formato precisa ser um destes"):
             self.chamar("buscar_nos_textos", pergunta="motor", formato="livro")
 
     def test_busca_sem_corrida_refeita(self):
@@ -223,6 +233,93 @@ class TestConsultas(ComTextos):
         # Um chunk e duas perguntas: na segunda vez, o chunk já estava calculado.
         self.assertEqual(self.embeddings.call_count, 3)
         self.assertEqual(self.banco.execute("SELECT COUNT(*) FROM embeddings").fetchone()[0], 0)
+
+
+class TestPrepararTexto(ComConsultas):
+    """Três corridas com um texto em cada, e notas e perfil inventados."""
+
+    def setUp(self):
+        super().setUp()
+        self.duas()
+        self.terceira = self.correr(5, 7, eventos=[self.toque(50, 2)])
+        carreiras.editar(self.banco, self.numero, "Teste", {
+            "nome": "Ana Prado", "personalidade": "Fala pouco.", "trajetoria": "Assinou com outra equipe."})
+        for corrida, assunto in ((self.primeira, "antigo"), (self.segunda, "atual"), (self.terceira, "futuro")):
+            self.guardar(corrida, f"O motor {assunto}.", "materia")
+            self.anotar(corrida, f"Nota do dia {assunto}.")
+
+    def anotar(self, numero, texto):
+        pagina.salvar_notas(self.banco, {"texto": texto}, numero)
+
+    def preparar(self, numero, formato="entrevista", **opcoes):
+        return self.chamar("preparar_texto", numero=numero, formato=formato, **opcoes)
+
+    def test_traz_notas_perfil_fatos_memoria_e_regras(self):
+        texto = self.preparar(self.segunda)
+        for parte in ("Nota do dia atual.", "Ana Prado", "Fala pouco.", "## Fatos da corrida", "Silverstone",
+                      "## Memória da carreira", "Nota do dia antigo.", "## Regras",
+                      f"antes_da_corrida={self.segunda}", "colar na página"):
+            self.assertIn(parte, texto)
+        self.assertNotIn("ainda não escreveu notas", texto)
+
+    def test_nao_conta_o_futuro(self):
+        texto = self.preparar(self.segunda)
+        self.assertNotIn("futuro", texto)
+        self.assertNotIn("Assinou com outra equipe", texto)
+        self.assertIn("Assinou com outra equipe", self.preparar(self.terceira))
+
+    def test_opcoes_iguais_as_da_pagina(self):
+        self.assertIn("Faça uma pergunta por vez", self.preparar(self.segunda))
+        self.assertIn("entrevista completa", self.preparar(self.segunda, entrevista="completa"))
+        materia = self.preparar(self.segunda, "materia", tom="critico", veiculo="Rádio Pista", idioma="en")
+        for parte in ("crítico e exigente", "Rádio Pista", "Escreva em inglês"):
+            self.assertIn(parte, materia)
+        for errada in ({"tom": "triste"}, {"idioma": "fr"}, {"entrevista": "curta"}, {"formato": "livro"}):
+            with self.subTest(errada), self.assertRaisesRegex(ferramentas.Recusa, "um destes"):
+                self.preparar(self.segunda, **errada)
+
+    def test_so_as_regras_de_consulta_mudam_em_relacao_a_pagina(self):
+        da_pagina = pagina.gerar_prompt(self.banco, {"formato": "entrevista", "notas": "Nota do dia atual."},
+                                        self.segunda)["prompt"]
+        self.assertNotIn("ferramentas", da_pagina)
+        self.assertNotIn("antes_da_corrida", da_pagina)
+        antes_das_regras = da_pagina.split("## Regras")[0]
+        self.assertIn(antes_das_regras, self.preparar(self.segunda))
+        self.assertIn("nas notas ou no que as ferramentas devolverem", self.preparar(self.segunda))
+
+    def test_avisa_quando_faltam_notas(self):
+        self.anotar(self.segunda, "  ")
+        self.assertIn("ainda não escreveu notas", self.preparar(self.segunda))
+
+    def test_recusa_corrida_de_fora(self):
+        with self.assertRaisesRegex(ferramentas.Recusa, "listar_corridas"):
+            self.preparar(99)
+
+    def test_consultas_so_ate_a_corrida(self):
+        antes = {"antes_da_corrida": self.segunda}
+        lista = self.chamar("listar_corridas", **antes)
+        self.assertIn(f"Corrida {self.primeira}:", lista)
+        for depois in (self.segunda, self.terceira):
+            self.assertNotIn(f"Corrida {depois}:", lista)
+            with self.assertRaisesRegex(ferramentas.Recusa, "não veio antes"):
+                self.chamar("ver_corrida", numero=depois, **antes)
+        self.assertIn("Mônaco", self.chamar("ver_corrida", numero=self.primeira, **antes))
+        disputas = self.chamar("disputas_com", piloto=self.rival(), **antes)
+        self.assertIn("Houve em 1.", disputas)
+        self.assertNotIn("Toque com", disputas)
+        textos = self.chamar("buscar_nos_textos", pergunta="motor", **antes)
+        self.assertIn("motor antigo", textos)
+        self.assertNotIn("motor atual", textos)
+        self.assertNotIn("motor futuro", textos)
+        self.assertIn("motor futuro", self.chamar("buscar_nos_textos", pergunta="motor"))
+
+    def test_antes_da_primeira_nao_ha_nada(self):
+        antes = {"antes_da_corrida": self.primeira}
+        self.assertIn("Não há corridas antes", self.chamar("listar_corridas", **antes))
+        self.assertIn("Nenhum trecho", self.chamar("buscar_nos_textos", pergunta="motor", **antes))
+        self.assertIn("Nenhuma disputa", self.chamar("disputas_com", piloto="Leclerc", **antes))
+        with self.assertRaisesRegex(ferramentas.Recusa, "listar_corridas"):
+            self.chamar("listar_corridas", antes_da_corrida=99)
 
 
 class TestBanco(ComServidor):

@@ -92,12 +92,12 @@ def melhor(banco, lista, pergunta, limite=LIMITE):
                 "aviso": f"{erro} Por enquanto, a busca é só por palavras."}
 
 
-def na_carreira(banco, carreira, pergunta, formato=""):
-    """`carreira` None busca nas corridas avulsas, e `formato` vazio, em todos."""
+def na_carreira(banco, carreira, pergunta, formato="", numeros=None):
+    """`carreira` None busca nas corridas avulsas, `formato` vazio, em todos, e `numeros` limita as corridas."""
     if formato and formato not in FORMATOS:
         raise ValueError("Formato desconhecido.")
     return melhor(banco, [c for c in chunks.todos(banco) if c["carreira"] == carreira
-                          and formato in ("", c["formato"])], pergunta)
+                          and formato in ("", c["formato"]) and (numeros is None or c["corrida"] in numeros)], pergunta)
 
 
 def listar(banco, pergunta, modo="palavras"):
