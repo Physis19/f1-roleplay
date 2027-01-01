@@ -43,6 +43,8 @@ Três decisões explicam o resto:
 | `sentido.py` | Busca por sentido, com embeddings feitos por um modelo local no Ollama. Opcional. |
 | `respostas.py` | Responde perguntas com os trechos da busca e um modelo local no Ollama. Opcional. |
 | `ollama.py` | Conversa com o Ollama e explica quando ele falta. |
+| `mcp.py` | Servidor MCP: só o protocolo, por stdio. |
+| `ferramentas.py` | O que a LLM pode consultar pelo MCP, e as descrições que ela lê para escolher. |
 | `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
 | `lembrancas.py` | Trechos de corridas anteriores que o jogador escolhe levar para o prompt. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
@@ -199,6 +201,26 @@ página funciona sem internet.
 A tela "Carreira" conta a história até hoje, e por isso não usa `memoria.py`, que para antes de cada
 corrida. O calendário vem do `track_stat_id` de cada fim de semana do save. Carreiras importadas antes de
 ele ser lido só mostram quantas etapas faltam, até a próxima importação.
+
+## MCP
+
+`python3 -m f1roleplay mcp` é aberto pelo aplicativo da LLM, que escreve um pedido JSON-RPC por linha na entrada e lê as
+respostas na saída. O modelo decide o que chamar: diferente de `respostas.py`, que busca uma vez antes de perguntar, ele
+pode consultar várias vezes.
+
+- **Feito à mão, sem o SDK oficial.** São poucas mensagens, e o projeto só usa a biblioteca padrão. Em troca, mudanças
+  no protocolo são por nossa conta. Ele está só em `mcp.py`: trocar pelo SDK não mexe nas ferramentas.
+- **Duas gerações do protocolo.** Até a versão 2025-11-25, o cliente se apresenta com `initialize`; desde a 2026-07-28,
+  cada pedido traz a versão em `_meta`. O servidor atende às duas, porque os clientes mudam em ritmos diferentes.
+- **Dois tipos de erro.** Pedido malformado volta como erro do protocolo. O que a LLM pode corrigir, como uma temporada que
+  não existe, volta como resultado com `isError` e diz o que é aceito. Erros internos vão para o stderr, sem detalhes na
+  resposta, porque poderiam levar caminhos do computador.
+- **Só leitura pelo SQLite** (`mode=ro`), não por cuidado no código. A busca por sentido grava um cache, então a tabela
+  `embeddings` ganha uma cópia temporária, que some com a conexão.
+- **Uma carreira por servidor**, escolhida ao abrir, para a LLM não misturar duas.
+- **As descrições e os avisos são parte do prompt.** As respostas dizem o que falta: corridas sem telemetria, trechos que
+  podem não responder e danos que são só do carro do jogador. Sem o último, a LLM usava o "sem dano" para desmentir uma
+  matéria que falava, com razão, da asa quebrada do rival.
 
 ## Testes
 
