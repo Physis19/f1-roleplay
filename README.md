@@ -9,7 +9,8 @@ você joga, junta os fatos com as suas notas e monta um prompt para você colar 
 preferir e receber matérias, entrevistas ou posts de redes sociais.
 
 Tudo roda no seu computador, só com o Python. O programa não envia nada a nenhuma LLM: quem
-copia e cola o prompt é você. Se quiser, dá para [deixar uma LLM consultar a carreira](#perguntar-a-uma-llm-mcp).
+copia e cola o prompt é você. Se quiser, dá para [ligar uma LLM à carreira](#perguntar-e-escrever-com-uma-llm-mcp): aí ela lê
+o que precisar, inclusive as notas e o perfil.
 
 ![Tela da carreira: posição no campeonato, classificação e o resultado de cada corrida da temporada](docs/imagens/carreira.png)
 
@@ -192,11 +193,12 @@ que ele leu ficam recolhidos.
 "Copiar pergunta e trechos" copia o que ele leu, para fazer a mesma pergunta a outra LLM.
 Perguntas de contar, como "quantas corridas eu venci?", não funcionam aqui: veja a tela "Carreira".
 
-## Perguntar a uma LLM (MCP)
+## Perguntar e escrever com uma LLM (MCP)
 
 O [MCP](https://modelcontextprotocol.io) é um padrão que liga uma LLM a ferramentas. Com ele, aplicativos como o
 Antigravity e o Gemini CLI consultam a sua carreira sozinhos, e você pergunta em uma conversa comum: "quais foram as
 minhas brigas com o Leclerc?" ou "qual foi a minha melhor corrida?".
+Ela também escreve sem você copiar o prompt: "faça a entrevista de Ímola".
 
 | Ferramenta | O que a LLM consulta |
 |---|---|
@@ -204,8 +206,18 @@ minhas brigas com o Leclerc?" ou "qual foi a minha melhor corrida?".
 | `ver_corrida` | Os fatos de uma corrida: disputas, toques, punições, volta a volta. |
 | `disputas_com` | As disputas e os toques com um piloto em toda a carreira. |
 | `buscar_nos_textos` | Matérias, entrevistas e posts guardados. Com o Ollama ligado, também por sentido. |
+| `preparar_texto` | O prompt de uma matéria, entrevista ou posts: notas, perfil, fatos, memória e regras. |
 
 As ferramentas só leem: o banco é aberto de um jeito que não permite escrever nele.
+
+**Para escrever um texto:** corra, anote na página e peça à LLM. Ela monta o mesmo prompt da página e ainda pode buscar
+falas antigas sozinha.
+
+- Na entrevista, ela pergunta e você responde. No fim, ela manda a entrevista inteira em uma só mensagem, para você
+  copiar de uma vez. Confira se as suas respostas não mudaram. Para ela escrever tudo, peça "a entrevista completa".
+- Na matéria, dá para pedir o tom e o veículo: "uma matéria crítica sobre Ímola, para a Rádio Pista".
+- Nada é guardado sozinho: se gostar do texto, cole-o na página, como antes.
+- Em uma corrida antiga, a LLM é orientada a só consultar o que veio antes dela. Se algo do futuro aparecer, avise-a.
 
 Para configurar, acrescente isto ao arquivo do seu aplicativo, com o caminho da pasta do projeto:
 
@@ -237,8 +249,8 @@ precisam estar abertos.
 - **Depois de atualizar o projeto**, reinicie o servidor no aplicativo.
 
 **O que sai do seu computador:** se a LLM roda na nuvem, a empresa dela recebe as suas perguntas e tudo o que as
-ferramentas devolverem, inclusive trechos dos textos. As notas e o perfil não são enviados, mas um texto escrito a partir
-deles pode repetir algo.
+ferramentas devolverem. Isso inclui trechos dos textos e, quando você pede um texto, as notas daquela corrida e das
+anteriores, o perfil do piloto e "A história até aqui". Não escreva ali o que não quer enviar.
 
 A LLM pode errar. Os textos contam a versão de personagens, e as corridas que só vieram do save não têm disputas nem
 toques.

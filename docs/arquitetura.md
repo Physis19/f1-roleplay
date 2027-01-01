@@ -44,10 +44,11 @@ Três decisões explicam o resto:
 | `respostas.py` | Responde perguntas com os trechos da busca e um modelo local no Ollama. Opcional. |
 | `ollama.py` | Conversa com o Ollama e explica quando ele falta. |
 | `mcp.py` | Servidor MCP: só o protocolo, por stdio. |
-| `ferramentas.py` | O que a LLM pode consultar pelo MCP, e as descrições que ela lê para escolher. |
+| `ferramentas.py` | O que a LLM pode consultar e preparar pelo MCP, e as descrições que ela lê para escolher. |
 | `avaliacao.py` | Mede a busca com perguntas de `dados/perguntas.json`, escritas à mão. |
 | `lembrancas.py` | Trechos de corridas anteriores que o jogador escolhe levar para o prompt. |
 | `prompts.py` | Monta o prompt e escolhe as regras. |
+| `escrita.py` | Junta do banco tudo o que o prompt leva, para a página e para o MCP. |
 | `pagina.py` | Servidor local e API. |
 | `estatico/` | A página compilada. Não edite: ela sai de `pagina/`. |
 | `simulador.py` | Envia uma corrida inventada, para testar sem o jogo. |
@@ -76,6 +77,8 @@ vazio ou como `None`.
   vazio quando não se sabe qual foi. Ele é guardado porque as regras e o banco mudam.
 - Os chunks não ficam no banco. `chunks.py` os refaz a partir do texto guardado, que continua como foi
   colado, então mudar a divisão não exige converter nada.
+- O prompt diz como escrever as falas da entrevista, porque a divisão depende disso: o negrito marca a pergunta. Uma resposta
+  com o nome do piloto em negrito também é reconhecida, já que a LLM nem sempre segue o formato.
 - A busca híbrida soma `1 / (60 + posição)` de cada busca (RRF). As notas não entram porque BM25 e cosseno
   têm escalas diferentes.
 - A reação dos jornalistas aparece no chunk, mas fica fora do embedding: ela já puxa o assunto seguinte. Tirá-la
@@ -225,6 +228,17 @@ pode consultar várias vezes.
   podem não responder e danos dos rivais que só aparecem depois de um toque com o jogador. O último nasceu de um erro: a
   frase dizia só "sem dano", e a LLM a usou para desmentir uma matéria que falava, com razão, da asa quebrada do rival.
   Hoje cada incidente diz o dano de cada carro, mas um rival ainda pode ter danos que não estão ali.
+- **`preparar_texto` devolve o prompt da página.** Os dois passam por `escrita.montar`, para não divergirem. Só as regras
+  mudam: na página, a LLM não pode citar corridas que não estejam no prompt; no MCP, pode citar também o que as
+  ferramentas devolverem.
+- **É uma ferramenta, não um "prompt" do MCP.** Os prompts do protocolo são escolhidos pelo usuário em um menu; a ferramenta
+  é chamada pela LLM, e basta pedir o texto na conversa.
+- **Consultar e escrever têm instruções separadas.** Para responder, a LLM não pode inventar nada; para escrever, precisa
+  criar falas e bastidores. Uma regra só para os dois casos seria contraditória.
+- **`antes_da_corrida` evita contar o futuro.** As consultas cortam a lista antes de buscar e de somar o campeonato, pela ordem
+  da carreira: os números das corridas não seguem essa ordem. O servidor não sabe se a LLM está escrevendo ou respondendo,
+  então é ela que manda o parâmetro. As regras de `preparar_texto` dizem qual usar, mas nada obriga.
+- **Guardar continua na página.** Só entra na história o texto que o jogador aprovou.
 
 ## Testes
 
