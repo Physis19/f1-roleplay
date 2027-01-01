@@ -56,6 +56,8 @@ class TestPrompts(ComCorrida):
         self.assertIn("espere minha resposta", self.montar(formato="entrevista", idioma="en"))
         completa = self.montar(formato="entrevista", entrevista="completa", idioma="en")
         self.assertIn("entrevista completa", completa)
+        self.assertIn("**Nome Sobrenome — Veículo:**", completa)
+        self.assertIn("a entrevista inteira em uma só mensagem", self.montar(formato="entrevista"))
         self.assertIn("Escreva em inglês.", completa)
 
     def test_danos_vao_em_palavras(self):

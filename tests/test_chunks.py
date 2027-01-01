@@ -199,5 +199,49 @@ class TestTodos(ComCorrida):
         self.assertEqual({c["corrida"] for c in chunks.todos(self.banco)}, {corrida["id"]})
 
 
+class TestNomeDoPilotoEmNegrito(unittest.TestCase):
+    """A LLM às vezes escreve "**Ana Prado:**" na resposta, em vez do travessão."""
+
+    def dividir(self, gesto="*Ela ri.*\n\n", quem="**Ana Prado:**", outro="**Pietro Sala (Gazzetta – Itália):**"):
+        texto = (f"Ana chega.\n\n**Helena Duarte (Rádio Pista – Brasil):** E o carro?\n\n{gesto}{quem} Foi bem.\n\n"
+                 f"{outro} E o Bellini?\n\n{gesto}{quem} Ele quebrou.\n\n*Ana acena.*")
+        return [c for _, c in chunks.dividir("entrevista", texto, "Ana Prado")]
+
+    def test_a_resposta_fica_com_a_pergunta(self):
+        for gesto in ("*Ela ri.*\n\n", ""):
+            for quem in ("**Ana Prado:**", "**Ana Prado**:", "**Prado:**", "**Ana Prado (Williams):**"):
+                with self.subTest(gesto=gesto, quem=quem):
+                    primeira, segunda = self.dividir(gesto, quem)
+                    self.assertIn("E o carro?", primeira)
+                    self.assertIn("Foi bem.", primeira)
+                    self.assertNotIn("Bellini", primeira)
+                    self.assertIn("E o Bellini?", segunda)
+                    self.assertIn("Ele quebrou.", segunda)
+
+    def test_jornalista_xara_continua_sendo_pergunta(self):
+        self.assertEqual(len(self.dividir(outro="**Ana — Gazzetta:**")), 2)
+
+
+class TestFormatoPedidoNoPrompt(unittest.TestCase):
+    """Uma entrevista escrita como prompts.py pede precisa ser dividida certo."""
+
+    def test_completa(self):
+        texto = ("Ana chega.\n\n**Helena Duarte — Rádio Pista:** E o carro?\n\n*Ela ri.*\n\n— Foi bem.\n\n"
+                 "**Pietro Sala — Gazzetta:** E o Bellini?\n\n— Ele quebrou.")
+        primeira, segunda = (c for _, c in chunks.dividir("entrevista", texto, "Ana Prado"))
+        self.assertTrue(primeira.endswith("— Foi bem."))
+        self.assertTrue(segunda.startswith("Pietro Sala"))
+
+    def test_por_perguntas(self):
+        """A mensagem final, com a entrevista inteira."""
+        texto = ("Ana chega.\n\n**Helena Duarte — Rádio Pista:** E o carro?\n\n— foi bem\n\ngostei dele\n\n"
+                 "*Ela ri.*\n\n**Pietro Sala — Gazzetta:** E o Bellini?\n\n— ele quebrou\n\n"
+                 "*Fim.*\n\n### Resumo da entrevista\n\nAna foi direta.")
+        partes = chunks.dividir("entrevista", texto, "Ana Prado")
+        self.assertEqual([p for p, _ in partes], [chunks.ENTREVISTA, chunks.ENTREVISTA, chunks.RESUMO])
+        self.assertIn("— foi bem\ngostei dele", partes[0][1])
+        self.assertIn("— ele quebrou", partes[1][1])
+
+
 if __name__ == "__main__":
     unittest.main()

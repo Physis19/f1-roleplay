@@ -114,6 +114,17 @@ def _conversa(falas, resumo, piloto):
             + [(RESUMO, p) for p in resumo])
 
 
+def _e_resposta(bloco, piloto):
+    """Se o bloco começa com o nome do piloto em negrito: "**Ana Prado:** ..." é a resposta, não outra pergunta."""
+    achado = re.match(r"\*\*([^*\n:]{1,60})(?::\*\*|\*\*:)", bloco)
+    if not achado or not piloto:
+        return False
+    nome_, *veiculo = re.split(r" [—–-] | \(", achado[1].strip().lower(), maxsplit=1)
+    dele, dito = piloto.lower().split(), nome_.split()
+    # Só um dos nomes, como "Ana", também vale, a menos que venha com um veículo: aí é um jornalista xará.
+    return dito == dele or not veiculo and bool(dito) and set(dito) <= set(dele)
+
+
 def _entrevista(texto, piloto):
     if _FALA.search(texto):
         return _conversa(*_exportada(texto), piloto)
@@ -122,7 +133,8 @@ def _entrevista(texto, piloto):
     antes, _, resumo = re.sub(rf"(?m)^#+ {RESUMO}\s*$", "\0", texto).partition("\0")
     trocas, em_pergunta, perguntou = [], False, False
     for bloco in _blocos(antes):
-        negrito = bloco.startswith("**")  # o jornalista e a pergunta vêm em negrito
+        # O jornalista e a pergunta vêm em negrito.
+        negrito = bloco.startswith("**") and not _e_resposta(bloco, piloto)
         # A cena de abertura fica com a primeira pergunta.
         if not trocas or (negrito and not em_pergunta and perguntou):
             trocas.append([])

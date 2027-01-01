@@ -34,6 +34,16 @@ def _materia(piloto, opcoes):
     ]
 
 
+# chunks.py separa as perguntas por este formato: ao mudar um, confira o outro.
+_PERGUNTA = ("Comece cada pergunta com o nome, o sobrenome e o veículo do jornalista em negrito, assim: "
+             "**Nome Sobrenome — Veículo:** pergunta.")
+
+
+def _resposta(piloto):
+    return (f"Comece cada resposta com um travessão (—), sem o nome de {piloto} e sem negrito. Escreva gestos e reações "
+            "em itálico, em um parágrafo só deles. Deixe uma linha em branco entre os parágrafos.")
+
+
 def _entrevista(piloto, opcoes):
     if opcoes.get("entrevista") == "completa":
         return [
@@ -42,6 +52,8 @@ def _entrevista(piloto, opcoes):
             "pelo menos uma incômoda, sem avisar no texto qual é.",
             f"As respostas são de {piloto}, em primeira pessoa e coerentes com o perfil e as notas.",
             "Descreva brevemente, em terceira pessoa, reações e gestos quando ajudar a cena.",
+            _PERGUNTA,
+            _resposta(piloto),
         ]
     return [
         f"Conduza a entrevista de {piloto} depois da corrida. Você faz o papel dos jornalistas, "
@@ -49,8 +61,14 @@ def _entrevista(piloto, opcoes):
         "Faça uma pergunta por vez e espere minha resposta antes de continuar.",
         "Reaja ao que eu disser: insista se eu fugir do assunto e aproveite contradições.",
         "Faça de 6 a 8 perguntas, com pelo menos uma incômoda, sem avisar qual é, e depois encerre.",
-        f"No fim, escreva um resumo curto da entrevista, em terceira pessoa, com as frases mais "
-        f"fortes de {piloto}.",
+        _PERGUNTA,
+        "Depois da última resposta, mande a entrevista inteira em uma só mensagem, para eu copiar de uma vez: a cena "
+        "de abertura, todas as perguntas, as minhas respostas e as reações, na ordem. Não escreva mais nada nessa "
+        "mensagem além da entrevista e do resumo.",
+        "Nela, copie as minhas respostas palavra por palavra: não corrija, não resuma e não complete. "
+        + _resposta(piloto),
+        f"Termine essa mensagem com um resumo curto da entrevista, em terceira pessoa, com as frases mais "
+        f"fortes de {piloto}, sob o título \"### Resumo da entrevista\".",
         "Comece agora, apresentando a cena em uma frase e fazendo a primeira pergunta.",
     ]
 
